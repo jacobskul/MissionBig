@@ -824,6 +824,30 @@ let elapsedInterval = null;
 let restInterval = null;
 let restRemaining = 0;
 
+// ==================== PERSISTENT STORAGE PROTECTION ====================
+let storagePersisted = null;
+
+async function ensurePersistentStorage() {
+  if (navigator.storage && navigator.storage.persist) {
+    try {
+      const already = await navigator.storage.persisted();
+      if (already) {
+        storagePersisted = true;
+      } else {
+        storagePersisted = await navigator.storage.persist();
+      }
+    } catch (e) {
+      storagePersisted = false;
+    }
+  } else {
+    storagePersisted = false;
+  }
+  if (currentTab === "settings") render();
+}
+
+ensurePersistentStorage();
+
+
 // ==================== RPE COACHING ENGINE ====================
 function getExConfig(name) {
   if (!DB.exerciseConfigs[name]) {
@@ -1511,6 +1535,7 @@ function finishWorkout() {
 
   DB.activeWorkout = null;
   saveDB(DB);
+  ensurePersistentStorage();
   stopRestTimer();
   if (elapsedInterval) clearInterval(elapsedInterval);
   currentTab = "history";
@@ -2142,8 +2167,17 @@ function renderSettingsTab(container) {
       </div>
     </div>
 
-    <div class="section-label">Offline Data Backup (JSON)</div>
+    <div class="section-label">Offline Data Backup & Storage Lock</div>
     <div class="card">
+      <div class="toggle-row" style="padding-top:0; margin-bottom:10px;">
+        <div>
+          <strong>Android Persistent Storage</strong>
+          <div style="font-size:12px; color:var(--text-dim);">Prevents Chrome from auto-clearing data when phone storage is low</div>
+        </div>
+        <span class="tag" style="background:${storagePersisted ? 'var(--green-bg)' : 'var(--amber-bg)'}; color:${storagePersisted ? 'var(--green)' : 'var(--amber)'};">
+          ${storagePersisted === true ? 'Protected' : storagePersisted === false ? 'Standard' : 'Checking...'}
+        </span>
+      </div>
       <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
         All workouts are stored offline on your Pixel 9 Pro. Export a JSON backup anytime to safeguard your logs.
       </p>
