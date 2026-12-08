@@ -706,7 +706,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="train" onclick="switchTab('train')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11M6.5 17.5h11M4 9.5v5M20 9.5v5M2 11v2M22 11v2M8.5 6.5v11M15.5 6.5v11"/></svg>
-      <span>Train</span>
+      <span id="nav-train-label">Train</span>
     </button>
     <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
@@ -1028,24 +1028,44 @@ function switchTab(tab) {
 function render() {
   const main = document.getElementById("main-view");
   const badge = document.getElementById("header-badge");
+  const trainNavLabel = document.getElementById("nav-train-label");
 
   if (DB.activeWorkout) {
     badge.textContent = "Live Session";
     badge.style.background = "var(--green-bg)";
     badge.style.color = "var(--green)";
-    renderActiveWorkout(main);
-    return;
+    if (trainNavLabel) trainNavLabel.textContent = "Workout";
   } else {
     badge.textContent = "RPE Coach";
     badge.style.background = "var(--primary-bg)";
     badge.style.color = "var(--primary)";
+    if (trainNavLabel) trainNavLabel.textContent = "Train";
   }
 
-  if (currentTab === "train") renderTrainTab(main);
-  else if (currentTab === "history") renderHistoryTab(main);
-  else if (currentTab === "progress") renderProgressTab(main);
-  else if (currentTab === "exercises") renderExercisesTab(main);
-  else if (currentTab === "settings") renderSettingsTab(main);
+  if (currentTab === "train") {
+    if (DB.activeWorkout) {
+      renderActiveWorkout(main);
+    } else {
+      renderTrainTab(main);
+    }
+    return;
+  }
+
+  // For other tabs while a workout is active, prepend a quick Resume Workout bar at the top
+  const resumeBannerHtml = DB.activeWorkout ? `
+    <div class="active-banner" style="margin-bottom:14px; cursor:pointer;" onclick="switchTab('train')">
+      <div>
+        <div style="font-weight:800; font-size:14px; color:var(--text);">In Progress: ${DB.activeWorkout.workout}</div>
+        <div style="font-size:12px; color:var(--green);">Tap here or "Workout" tab to return to live logger</div>
+      </div>
+      <button class="btn btn-green btn-sm">Resume</button>
+    </div>
+  ` : "";
+
+  if (currentTab === "history") renderHistoryTab(main, resumeBannerHtml);
+  else if (currentTab === "progress") renderProgressTab(main, resumeBannerHtml);
+  else if (currentTab === "exercises") renderExercisesTab(main, resumeBannerHtml);
+  else if (currentTab === "settings") renderSettingsTab(main, resumeBannerHtml);
 }
 
 // ==================== TAB 1: TRAIN (TEMPLATES & NEXT UP) ====================
@@ -1230,7 +1250,7 @@ function startWorkoutFromTemplate(templateId) {
   };
   saveDB(DB);
   startElapsedClock();
-  render();
+  switchTab("train");
 }
 
 // ==================== ACTIVE WORKOUT LOGGER ====================
@@ -1538,8 +1558,7 @@ function finishWorkout() {
   ensurePersistentStorage();
   stopRestTimer();
   if (elapsedInterval) clearInterval(elapsedInterval);
-  currentTab = "history";
-  render();
+  switchTab("history");
 }
 
 function discardWorkout() {
@@ -1548,7 +1567,7 @@ function discardWorkout() {
     saveDB(DB);
     stopRestTimer();
     if (elapsedInterval) clearInterval(elapsedInterval);
-    render();
+    switchTab("train");
   }
 }
 
@@ -1789,8 +1808,8 @@ function renderPlatesVisual() {
 }
 
 // ==================== TAB 2: HISTORY ====================
-function renderHistoryTab(container) {
-  let html = `<div class="section-label">Completed Sessions (${DB.history.length})</div>`;
+function renderHistoryTab(container, prefixHtml = "") {
+  let html = prefixHtml + `<div class="section-label">Completed Sessions (${DB.history.length})</div>`;
   DB.history.forEach((sess, idx) => {
     const d = new Date(sess.start);
     const dateStr = d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
@@ -1877,8 +1896,8 @@ function deleteHistorySession(idx) {
 let selectedProgressEx = "Bench Press";
 let progressSubTab = "lifts"; // "lifts" | "bodyweight"
 
-function renderProgressTab(container) {
-  let toggleHeader = `
+function renderProgressTab(container, prefixHtml = "") {
+  let toggleHeader = prefixHtml + `
     <div style="display:flex; gap:6px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:4px; margin-bottom:14px;">
       <button class="btn btn-sm" style="flex:1; background:${progressSubTab === 'lifts' ? 'var(--primary)' : 'transparent'}; color:${progressSubTab === 'lifts' ? '#06121e' : 'var(--text-muted)'}; font-weight:700;" onclick="progressSubTab = 'lifts'; render();">
         Lift Strength & e1RM
@@ -2088,9 +2107,9 @@ function deleteBwEntry(dateStr) {
 }
 
 // ==================== TAB 4: EXERCISES & INCREMENT RULES ====================
-function renderExercisesTab(container) {
+function renderExercisesTab(container, prefixHtml = "") {
   const names = Object.keys(DB.exerciseConfigs).sort();
-  let html = `
+  let html = prefixHtml + `
     <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 2px 10px;">
       <span class="section-label" style="margin:0;">Exercise Library (${names.length})</span>
       <button class="btn btn-primary btn-sm" onclick="openNewExerciseModal()">+ Add Exercise</button>
@@ -2257,8 +2276,8 @@ function saveEditingTemplate() {
 }
 
 // ==================== TAB 5: SETTINGS & BACKUP ====================
-function renderSettingsTab(container) {
-  container.innerHTML = `
+function renderSettingsTab(container, prefixHtml = "") {
+  container.innerHTML = prefixHtml + `
     <div class="section-label">Coaching & Workout Preferences</div>
     <div class="card">
       <div class="toggle-row">
