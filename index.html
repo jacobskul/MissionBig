@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f17" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="IronCoach" />
+<title>IronCoach — Lifting & RPE Progression</title>
+<link id="pwa-manifest" rel="manifest" />
+<link id="pwa-icon" rel="apple-touch-icon" />
+<style>
+  :root {
+    --bg: #0b0f17;
+    --surface: #131926;
+    --surface-2: #1b2334;
+    --surface-3: #242f45;
+    --border: #2a364f;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --primary: #38bdf8;
+    --primary-bg: rgba(56, 189, 248, 0.14);
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.15);
+    --yellow: #eab308;
+    --yellow-bg: rgba(234, 179, 8, 0.15);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --purple: #a855f7;
+    --purple-bg: rgba(168, 85, 247, 0.16);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --radius: 14px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    height: 100%;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    color: inherit;
+    border: none;
+    outline: none;
+    background: none;
+  }
+
+  button {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Layout */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: calc(74px + var(--safe-bottom));
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 15, 23, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .topbar-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--primary-bg);
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .main-content {
+    padding: 14px 14px 28px;
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+    flex: 1;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    background: rgba(19, 25, 38, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+    height: calc(64px + var(--safe-bottom));
+  }
+
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 600;
+    transition: color 0.15s;
+  }
+
+  .nav-btn.active {
+    color: var(--primary);
+  }
+
+  .nav-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Cards & Components */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 16px 2px 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: transform 0.08s, opacity 0.15s, background 0.15s;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #06121e;
+    font-weight: 700;
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-green {
+    background: var(--green);
+    color: #051b0d;
+    font-weight: 700;
+  }
+
+  .btn-danger {
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  /* Bodyweight Banner */
+  .bw-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, var(--surface) 0%, #162033 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+
+  .bw-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  /* Workout Template Cards */
+  .workout-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .workout-card.next-up {
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15);
+  }
+
+  .ex-preview-list {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 8px 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  /* Active Workout Logger */
+  .active-banner {
+    background: var(--primary-bg);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ex-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .ex-block.superset-linked {
+    border-left: 3px solid var(--purple);
+  }
+
+  .coach-pill {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    margin: 8px 0 10px;
+    line-height: 1.35;
+  }
+
+  .coach-green {
+    background: var(--green-bg);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.28);
+  }
+
+  .coach-yellow {
+    background: var(--yellow-bg);
+    color: #fde047;
+    border: 1px solid rgba(234, 179, 8, 0.28);
+  }
+
+  .coach-red {
+    background: var(--red-bg);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.28);
+  }
+
+  .coach-neutral {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  /* Set Table */
+  .set-grid-header {
+    display: grid;
+    grid-template-columns: 34px 1fr 78px 62px 54px 38px;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    padding: 0 2px 6px;
+    text-align: center;
+  }
+
+  .set-grid-header div:nth-child(2) {
+    text-align: left;
+  }
+
+  .set-row {
+    display: grid;
+    grid-template-columns: 34px 1fr 78px 62px 54px 38px;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 2px;
+    border-radius: 9px;
+    margin-bottom: 4px;
+    transition: background 0.15s;
+  }
+
+  .set-row.done {
+    background: rgba(34, 197, 94, 0.1);
+  }
+
+  .set-row.warmup-row {
+    opacity: 0.85;
+  }
+
+  .set-num-btn {
+    height: 34px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .set-num-btn.is-warmup {
+    background: var(--amber-bg);
+    color: var(--amber);
+  }
+
+  .ghost-text {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .set-input {
+    width: 100%;
+    height: 36px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    padding: 0 4px;
+  }
+
+  .set-input:focus {
+    border-color: var(--primary);
+    background: var(--surface-3);
+  }
+
+  .rpe-btn {
+    width: 100%;
+    height: 36px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rpe-btn.has-rpe {
+    color: var(--primary);
+    border-color: rgba(56, 189, 248, 0.45);
+    background: var(--primary-bg);
+  }
+
+  .rpe-btn.high-rpe {
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.45);
+    background: var(--amber-bg);
+  }
+
+  .rpe-btn.max-rpe {
+    color: var(--red);
+    border-color: rgba(239, 68, 68, 0.45);
+    background: var(--red-bg);
+  }
+
+  .check-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .check-btn.checked {
+    background: var(--green);
+    border-color: var(--green);
+    color: #051b0d;
+  }
+
+  /* Floating Rest Timer Bar */
+  .rest-bar {
+    position: fixed;
+    bottom: calc(70px + var(--safe-bottom));
+    left: 12px;
+    right: 12px;
+    max-width: 616px;
+    margin: 0 auto;
+    z-index: 35;
+    background: #162238;
+    border: 1px solid var(--primary);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+  }
+
+  .rest-time {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(4, 7, 13, 0.78);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .modal-sheet {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 640px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    padding: 18px 16px calc(24px + var(--safe-bottom));
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .rpe-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .rpe-choice {
+    padding: 12px 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .rpe-choice strong {
+    display: block;
+    font-size: 16px;
+  }
+
+  .rpe-choice span {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .rpe-choice.selected {
+    background: var(--primary-bg);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Plate Visualizer */
+  .plate-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 96px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 12px 0;
+  }
+
+  .bar-sleeve {
+    width: 24px;
+    height: 14px;
+    background: #94a3b8;
+    border-radius: 2px;
+  }
+
+  .plate-disc {
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    padding: 2px 4px;
+  }
+
+  /* Tags & Misc */
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tag-ss {
+    background: var(--purple-bg);
+    color: #d8b4fe;
+  }
+
+  .tag-pyr {
+    background: var(--primary-bg);
+    color: var(--primary);
+  }
+
+  .tag-bw {
+    background: var(--amber-bg);
+    color: #fcd34d;
+  }
+
+  .input-field {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .toggle-row:last-child {
+    border-bottom: none;
+  }
+
+  .switch {
+    width: 44px;
+    height: 24px;
+    background: var(--surface-3);
+    border-radius: 999px;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .switch.on {
+    background: var(--primary);
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+
+  .switch.on::after {
+    transform: translateX(20px);
+  }
+
+  .chart-box {
+    width: 100%;
+    height: 170px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-title">
+      <span>IronCoach</span>
+      <span class="badge-pill" id="header-badge">RPE Coach</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-secondary btn-sm" onclick="openPlateModal()" title="Plate Calculator">Plates</button>
+      <button class="btn btn-secondary btn-sm" onclick="openTimerModal()" title="Rest Timer">Timer</button>
+    </div>
+  </header>
+
+  <main class="main-content" id="main-view"></main>
+
+  <div class="rest-bar hidden" id="rest-bar">
+    <div>
+      <div style="font-size:11px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Rest Timer</div>
+      <div class="rest-time" id="rest-time-display">02:00</div>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-secondary btn-sm" onclick="adjustRest(-15)">-15s</button>
+      <button class="btn btn-secondary btn-sm" onclick="adjustRest(15)">+15s</button>
+      <button class="btn btn-danger btn-sm" onclick="stopRestTimer()">Skip</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="train" onclick="switchTab('train')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11M6.5 17.5h11M4 9.5v5M20 9.5v5M2 11v2M22 11v2M8.5 6.5v11M15.5 6.5v11"/></svg>
+      <span>Train</span>
+    </button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+      <span>Progress</span>
+    </button>
+    <button class="nav-btn" data-tab="exercises" onclick="switchTab('exercises')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Exercises</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+// ==================== PWA MANIFEST & SERVICE WORKER ====================
+(function setupPWA() {
+  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0b0f17"/><rect x="86" y="186" width="44" height="140" rx="12" fill="#38bdf8"/><rect x="142" y="150" width="48" height="212" rx="14" fill="#38bdf8"/><rect x="190" y="236" width="132" height="40" fill="#e2e8f0"/><rect x="322" y="150" width="48" height="212" rx="14" fill="#38bdf8"/><rect x="382" y="186" width="44" height="140" rx="12" fill="#38bdf8"/></svg>`;
+  const iconUrl = "data:image/svg+xml;base64," + btoa(iconSvg);
+  document.getElementById("pwa-icon").href = iconUrl;
+
+  const manifest = {
+    name: "IronCoach Lifting & RPE",
+    short_name: "IronCoach",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#0b0f17",
+    theme_color: "#0b0f17",
+    icons: [
+      { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+    ]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+  document.getElementById("pwa-manifest").href = URL.createObjectURL(manifestBlob);
+
+  if ("serviceWorker" in navigator) {
+    const swCode = `
+      const CACHE = 'ironcoach-v1';
+      self.addEventListener('install', e => {
+        self.skipWaiting();
+      });
+      self.addEventListener('activate', e => {
+        e.waitUntil(clients.claim());
+      });
+      self.addEventListener('fetch', e => {
+        if (e.request.method !== 'GET') return;
+        e.respondWith(
+          fetch(e.request).then(res => {
+            const clone = res.clone();
+            caches.open(CACHE).then(c => c.put(e.request, clone));
+            return res;
+          }).catch(() => caches.match(e.request))
+        );
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: "application/javascript" });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  }
+})();
+
+// ==================== SEED DATA FROM STRENGTHLOG ====================
+const SEED_HISTORY = [{"id":"hist_1796654653069","workout":"Rev.Back 2","start":1796654653069,"end":1796659974824,"exercises":[{"name":"Meadow Row","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":65.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":95.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Pull-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":8,"warmup":true,"fail":false,"rpe":null},{"weight":35.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":35.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":35.0,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Rope Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Arm Cable Row","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Kelso Shrug","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Preacher Hammer Curl","loadType":"weight","superset":true,"sets":[{"weight":35.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":35.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":35.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":20.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1796593517157","workout":"Rev.Chest 2","start":1796593517157,"end":1796600209112,"exercises":[{"name":"Incline Bench Press","loadType":"weight","superset":false,"sets":[{"weight":142.5,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":167.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":177.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":192.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":202.5,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Chest Press","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lying Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lateral Raise","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Face Pull","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Triceps Pushdown With Bar","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Chest Fly","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Crunch","loadType":"weight","superset":true,"sets":[{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1796351934511","workout":"Rev.Legs 1","start":1796351934511,"end":1796593502345,"exercises":[{"name":"Lying Leg Curl","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Pause Squat","loadType":"weight","superset":false,"sets":[{"weight":147.5,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":167.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":187.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":207.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":215.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Landmine Squat","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Step-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Romanian Deadlift","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":15,"warmup":false,"fail":false,"rpe":null}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Knee Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1796234150276","workout":"Rev.Back 1","start":1796234150276,"end":1796239118452,"exercises":[{"name":"Dumbbell Row","loadType":"weight","superset":false,"sets":[{"weight":80.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":100.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":110.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":120.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Arm Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Wide Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Close-Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Kelso Shrug","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Curl With Rope","loadType":"weight","superset":true,"sets":[{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1796054474204","workout":"Rev.Chest 1","start":1796054474204,"end":1796072161346,"exercises":[{"name":"Bench Press","loadType":"weight","superset":false,"sets":[{"weight":145.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":175.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":190.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":200.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":215.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Shoulder Press","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Incline Dumbbell Press","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lateral Raise","loadType":"weight","superset":false,"sets":[{"weight":15.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Close-Grip Bench Press","loadType":"weight","superset":false,"sets":[{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Overhead Cable Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":40.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Crunch","loadType":"weight","superset":false,"sets":[{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795895096052","workout":"Rev.Legs 2","start":1795895096052,"end":1796054460857,"exercises":[{"name":"Nordic Hamstring Eccentric","loadType":"bw","superset":false,"sets":[{"weight":0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":0,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lunge","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":80.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Deficit Deadlift","loadType":"weight","superset":false,"sets":[{"weight":147.5,"reps":8,"warmup":true,"fail":false,"rpe":null},{"weight":217.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":217.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":217.5,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Belt Squat","loadType":"weight","superset":false,"sets":[{"weight":90.0,"reps":16,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Standing Calf Raise","loadType":"weight","superset":true,"sets":[{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795828991556","workout":"Rev.Back 2","start":1795828991556,"end":1795835539983,"exercises":[{"name":"Meadow Row","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":65.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":95.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Pull-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":8,"warmup":true,"fail":false,"rpe":null},{"weight":35.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":35.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":35.0,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Rope Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Arm Cable Row","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Kelso Shrug","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Preacher Hammer Curl","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795698913633","workout":"Rev.Chest 2","start":1795698913633,"end":1795705381425,"exercises":[{"name":"Incline Bench Press","loadType":"weight","superset":false,"sets":[{"weight":142.5,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":167.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":177.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":192.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":202.5,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Belt Squat","loadType":"weight","superset":false,"sets":[{"weight":60.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":100.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":100.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":100.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Chest Press","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lying Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lateral Raise","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Face Pull","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Triceps Pushdown With Bar","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":60.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Chest Fly","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Crunch","loadType":"weight","superset":true,"sets":[{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795458626637","workout":"Rev.Legs 1","start":1795458626637,"end":1795465068286,"exercises":[{"name":"Lying Leg Curl","loadType":"weight","superset":false,"sets":[{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Pause Squat","loadType":"weight","superset":false,"sets":[{"weight":145.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":165.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":185.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":205.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":210.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Landmine Squat","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Step-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":20.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Romanian Deadlift","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":15,"warmup":false,"fail":false,"rpe":null}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Knee Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795354773524","workout":"Rev.Back 1","start":1795354773524,"end":1795358683216,"exercises":[{"name":"Dumbbell Row","loadType":"weight","superset":false,"sets":[{"weight":80.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":100.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":110.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":120.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Arm Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":60.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Wide Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":150.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Close-Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":150.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Kelso Shrug","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Curl With Rope","loadType":"weight","superset":true,"sets":[{"weight":40.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795223570226","workout":"Rev.Chest 1","start":1795223570226,"end":1795272970294,"exercises":[{"name":"Bench Press","loadType":"weight","superset":false,"sets":[{"weight":142.5,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":172.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":187.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":197.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":207.5,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Shoulder Press","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Belt Squat","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Incline Dumbbell Press","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Lateral Raise","loadType":"weight","superset":false,"sets":[{"weight":5.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Close-Grip Bench Press","loadType":"weight","superset":false,"sets":[{"weight":157.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":157.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":157.5,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Overhead Cable Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":40.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Crunch","loadType":"weight","superset":false,"sets":[{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1795096482706","workout":"Rev.Legs 2","start":1795096482706,"end":1795100202347,"exercises":[{"name":"Nordic Hamstring Eccentric","loadType":"bw","superset":false,"sets":[{"weight":0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":0,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lunge","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":70.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":80.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":100.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Deficit Deadlift","loadType":"weight","superset":false,"sets":[{"weight":145.0,"reps":8,"warmup":true,"fail":false,"rpe":null},{"weight":215.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":215.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":215.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Belt Squat","loadType":"weight","superset":false,"sets":[{"weight":85.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Standing Calf Raise","loadType":"weight","superset":true,"sets":[{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":15.0,"reps":15,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1794755065890","workout":"Rev.Back 2","start":1794755065890,"end":1794759038373,"exercises":[{"name":"Meadow Row","loadType":"weight","superset":false,"sets":[{"weight":47.5,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":62.5,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":72.5,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":82.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":92.5,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Pull-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":8,"warmup":true,"fail":false,"rpe":null},{"weight":32.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":32.5,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":32.5,"reps":6,"warmup":false,"fail":false,"rpe":null}]},{"name":"Rope Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":45.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":45.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":45.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Arm Cable Row","loadType":"weight","superset":true,"sets":[{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Kelso Shrug","loadType":"weight","superset":true,"sets":[{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Preacher Hammer Curl","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":10.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":10.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":10.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1794666260606","workout":"Rev.Chest 2","start":1794666260606,"end":1794693100291,"exercises":[{"name":"Incline Bench Press","loadType":"weight","superset":false,"sets":[{"weight":140.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":165.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":175.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":190.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":200.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Belt Squat","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":85.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":90.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Chest Press","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Lying Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Lateral Raise","loadType":"weight","superset":true,"sets":[{"weight":5.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Face Pull","loadType":"weight","superset":true,"sets":[{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Triceps Pushdown With Bar","loadType":"weight","superset":true,"sets":[{"weight":55.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":55.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Chest Fly","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Crunch","loadType":"weight","superset":true,"sets":[{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":85.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1794490409423","workout":"Rev.Legs 1","start":1794490409423,"end":1794497195865,"exercises":[{"name":"Lying Leg Curl","loadType":"weight","superset":false,"sets":[{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":20.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Pause Squat","loadType":"weight","superset":false,"sets":[{"weight":140.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":180.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":200.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":210.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"Landmine Squat","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":75.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Bulgarian Split Squat","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Romanian Deadlift","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":30.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Standing Calf Raise","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":15,"warmup":false,"fail":false,"rpe":null},{"weight":25.0,"reps":15,"warmup":false,"fail":false,"rpe":null}]}]},{"id":"hist_1794438654999","workout":"Rev.Back 1","start":1794438654999,"end":1794443841106,"exercises":[{"name":"Dumbbell Row","loadType":"weight","superset":false,"sets":[{"weight":80.0,"reps":10,"warmup":true,"fail":false,"rpe":null},{"weight":90.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":100.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":110.0,"reps":6,"warmup":false,"fail":false,"rpe":null},{"weight":120.0,"reps":4,"warmup":false,"fail":false,"rpe":null}]},{"name":"One-Arm Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":65.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":65.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":65.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Wide Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":160.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":160.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":160.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Close-Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":160.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Dumbbell Kelso Shrug","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":70.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null},{"weight":0.0,"reps":8,"warmup":false,"fail":false,"rpe":null}]},{"name":"Cable Curl With Rope","loadType":"weight","superset":true,"sets":[{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":50.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":10.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":10.0,"reps":12,"warmup":false,"fail":false,"rpe":null},{"weight":10.0,"reps":12,"warmup":false,"fail":false,"rpe":null}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null},{"weight":5.0,"reps":10,"warmup":false,"fail":false,"rpe":null}]}]}];
+const SEED_TEMPLATES = [{"id":"tmpl_rev_chest_1","name":"Rev.Chest 1","exercises":[{"name":"Bench Press","loadType":"weight","superset":false,"sets":[{"weight":145.0,"reps":10,"warmup":true},{"weight":175.0,"reps":10,"warmup":false},{"weight":190.0,"reps":8,"warmup":false},{"weight":200.0,"reps":6,"warmup":false},{"weight":215.0,"reps":4,"warmup":false}]},{"name":"Dumbbell Shoulder Press","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false},{"weight":70.0,"reps":8,"warmup":false},{"weight":70.0,"reps":8,"warmup":false}]},{"name":"Incline Dumbbell Press","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false},{"weight":70.0,"reps":8,"warmup":false},{"weight":70.0,"reps":8,"warmup":false}]},{"name":"Dumbbell Lateral Raise","loadType":"weight","superset":false,"sets":[{"weight":15.0,"reps":12,"warmup":false},{"weight":15.0,"reps":12,"warmup":false},{"weight":15.0,"reps":12,"warmup":false}]},{"name":"Close-Grip Bench Press","loadType":"weight","superset":false,"sets":[{"weight":160.0,"reps":10,"warmup":false},{"weight":160.0,"reps":10,"warmup":false},{"weight":160.0,"reps":10,"warmup":false}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false}]},{"name":"Overhead Cable Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":10,"warmup":false},{"weight":30.0,"reps":10,"warmup":false},{"weight":40.0,"reps":10,"warmup":false}]},{"name":"Cable Crunch","loadType":"weight","superset":false,"sets":[{"weight":90.0,"reps":10,"warmup":false},{"weight":90.0,"reps":10,"warmup":false},{"weight":90.0,"reps":10,"warmup":false}]}]},{"id":"tmpl_rev_back_1","name":"Rev.Back 1","exercises":[{"name":"Dumbbell Row","loadType":"weight","superset":false,"sets":[{"weight":80.0,"reps":10,"warmup":true},{"weight":90.0,"reps":10,"warmup":false},{"weight":100.0,"reps":8,"warmup":false},{"weight":110.0,"reps":6,"warmup":false},{"weight":120.0,"reps":4,"warmup":false}]},{"name":"One-Arm Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":10,"warmup":false},{"weight":70.0,"reps":10,"warmup":false},{"weight":70.0,"reps":10,"warmup":false}]},{"name":"Cable Wide Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":150.0,"reps":10,"warmup":false},{"weight":150.0,"reps":10,"warmup":false},{"weight":150.0,"reps":10,"warmup":false}]},{"name":"Cable Close-Grip Seated Row","loadType":"weight","superset":false,"sets":[{"weight":150.0,"reps":10,"warmup":false},{"weight":150.0,"reps":10,"warmup":false},{"weight":150.0,"reps":10,"warmup":false}]},{"name":"Dumbbell Kelso Shrug","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":8,"warmup":false},{"weight":70.0,"reps":8,"warmup":false},{"weight":70.0,"reps":8,"warmup":false}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false}]},{"name":"Cable Curl With Rope","loadType":"weight","superset":true,"sets":[{"weight":50.0,"reps":10,"warmup":false},{"weight":50.0,"reps":10,"warmup":false},{"weight":50.0,"reps":10,"warmup":false}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":20.0,"reps":12,"warmup":false},{"weight":20.0,"reps":12,"warmup":false},{"weight":20.0,"reps":12,"warmup":false}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":5.0,"reps":10,"warmup":false},{"weight":5.0,"reps":10,"warmup":false},{"weight":5.0,"reps":10,"warmup":false}]}]},{"id":"tmpl_rev_legs_1","name":"Rev.Legs 1","exercises":[{"name":"Lying Leg Curl","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":12,"warmup":false},{"weight":30.0,"reps":12,"warmup":false},{"weight":30.0,"reps":12,"warmup":false}]},{"name":"Pause Squat","loadType":"weight","superset":false,"sets":[{"weight":147.5,"reps":10,"warmup":true},{"weight":167.5,"reps":10,"warmup":false},{"weight":187.5,"reps":8,"warmup":false},{"weight":207.5,"reps":6,"warmup":false},{"weight":215.0,"reps":4,"warmup":false}]},{"name":"Landmine Squat","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":12,"warmup":false},{"weight":75.0,"reps":12,"warmup":false},{"weight":75.0,"reps":12,"warmup":false}]},{"name":"Step-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":false},{"weight":30.0,"reps":10,"warmup":false},{"weight":30.0,"reps":10,"warmup":false}]},{"name":"Cable Romanian Deadlift","loadType":"weight","superset":false,"sets":[{"weight":70.0,"reps":10,"warmup":false},{"weight":70.0,"reps":10,"warmup":false},{"weight":70.0,"reps":10,"warmup":false}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":15,"warmup":false},{"weight":30.0,"reps":15,"warmup":false},{"weight":30.0,"reps":15,"warmup":false}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false},{"weight":25.0,"reps":8,"warmup":false},{"weight":25.0,"reps":8,"warmup":false}]},{"name":"Hanging Knee Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":8,"warmup":false},{"weight":25.0,"reps":8,"warmup":false},{"weight":25.0,"reps":8,"warmup":false}]}]},{"id":"tmpl_rev_chest_2","name":"Rev.Chest 2","exercises":[{"name":"Incline Bench Press","loadType":"weight","superset":false,"sets":[{"weight":142.5,"reps":10,"warmup":true},{"weight":167.5,"reps":10,"warmup":false},{"weight":177.5,"reps":8,"warmup":false},{"weight":192.5,"reps":6,"warmup":false},{"weight":202.5,"reps":4,"warmup":false}]},{"name":"Dumbbell Chest Press","loadType":"weight","superset":false,"sets":[{"weight":75.0,"reps":8,"warmup":false},{"weight":75.0,"reps":8,"warmup":false},{"weight":75.0,"reps":8,"warmup":false}]},{"name":"Dumbbell Lying Triceps Extension","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":10,"warmup":false},{"weight":25.0,"reps":10,"warmup":false},{"weight":25.0,"reps":10,"warmup":false}]},{"name":"Dumbbell Lateral Raise","loadType":"weight","superset":true,"sets":[{"weight":25.0,"reps":8,"warmup":false},{"weight":25.0,"reps":8,"warmup":false},{"weight":25.0,"reps":8,"warmup":false}]},{"name":"Face Pull","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false},{"weight":60.0,"reps":10,"warmup":false},{"weight":60.0,"reps":10,"warmup":false}]},{"name":"Triceps Pushdown With Bar","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":12,"warmup":false},{"weight":60.0,"reps":12,"warmup":false},{"weight":60.0,"reps":12,"warmup":false}]},{"name":"Dumbbell Chest Fly","loadType":"weight","superset":true,"sets":[{"weight":30.0,"reps":8,"warmup":false},{"weight":30.0,"reps":8,"warmup":false},{"weight":30.0,"reps":8,"warmup":false}]},{"name":"Cable Crunch","loadType":"weight","superset":true,"sets":[{"weight":90.0,"reps":10,"warmup":false},{"weight":90.0,"reps":10,"warmup":false},{"weight":90.0,"reps":10,"warmup":false}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false}]}]},{"id":"tmpl_rev_back_2","name":"Rev.Back 2","exercises":[{"name":"Meadow Row","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true},{"weight":65.0,"reps":10,"warmup":false},{"weight":75.0,"reps":8,"warmup":false},{"weight":85.0,"reps":6,"warmup":false},{"weight":95.0,"reps":4,"warmup":false}]},{"name":"Pull-Up","loadType":"bw_extra","superset":false,"sets":[{"weight":0.0,"reps":8,"warmup":true},{"weight":35.0,"reps":6,"warmup":false},{"weight":35.0,"reps":6,"warmup":false},{"weight":35.0,"reps":6,"warmup":false}]},{"name":"Rope Lat Pulldown","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":10,"warmup":true},{"weight":50.0,"reps":10,"warmup":false},{"weight":50.0,"reps":10,"warmup":false},{"weight":50.0,"reps":10,"warmup":false}]},{"name":"One-Arm Cable Row","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false},{"weight":60.0,"reps":10,"warmup":false},{"weight":60.0,"reps":10,"warmup":false}]},{"name":"Cable Kelso Shrug","loadType":"weight","superset":true,"sets":[{"weight":60.0,"reps":10,"warmup":false},{"weight":60.0,"reps":10,"warmup":false},{"weight":60.0,"reps":10,"warmup":false}]},{"name":"Kneeling Ab Wheel","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":8,"warmup":false},{"weight":0.0,"reps":8,"warmup":false},{"weight":0.0,"reps":8,"warmup":false}]},{"name":"Preacher Hammer Curl","loadType":"weight","superset":true,"sets":[{"weight":35.0,"reps":8,"warmup":false},{"weight":35.0,"reps":8,"warmup":false},{"weight":35.0,"reps":8,"warmup":false}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false}]},{"name":"Lean Forward Cable Curl","loadType":"weight","superset":true,"sets":[{"weight":20.0,"reps":10,"warmup":false},{"weight":25.0,"reps":10,"warmup":false},{"weight":25.0,"reps":10,"warmup":false}]}]},{"id":"tmpl_rev_legs_2","name":"Rev.Legs 2","exercises":[{"name":"Nordic Hamstring Eccentric","loadType":"bw","superset":false,"sets":[{"weight":0,"reps":6,"warmup":false},{"weight":0,"reps":6,"warmup":false},{"weight":0,"reps":6,"warmup":false}]},{"name":"Dumbbell Lunge","loadType":"weight","superset":false,"sets":[{"weight":50.0,"reps":10,"warmup":true},{"weight":60.0,"reps":10,"warmup":false},{"weight":70.0,"reps":8,"warmup":false},{"weight":80.0,"reps":6,"warmup":false},{"weight":90.0,"reps":4,"warmup":false}]},{"name":"Deficit Deadlift","loadType":"weight","superset":false,"sets":[{"weight":147.5,"reps":8,"warmup":true},{"weight":217.5,"reps":8,"warmup":false},{"weight":217.5,"reps":8,"warmup":false},{"weight":217.5,"reps":8,"warmup":false}]},{"name":"Belt Squat","loadType":"weight","superset":false,"sets":[{"weight":90.0,"reps":16,"warmup":false},{"weight":90.0,"reps":12,"warmup":false},{"weight":90.0,"reps":10,"warmup":false}]},{"name":"One-Legged Leg Extension","loadType":"weight","superset":false,"sets":[{"weight":30.0,"reps":12,"warmup":false},{"weight":30.0,"reps":12,"warmup":false},{"weight":30.0,"reps":12,"warmup":false}]},{"name":"Decline Ab Twist","loadType":"bw_extra","superset":false,"sets":[{"weight":25.0,"reps":6,"warmup":false},{"weight":25.0,"reps":6,"warmup":false},{"weight":25.0,"reps":6,"warmup":false}]},{"name":"Hanging Leg Raise","loadType":"bw_extra","superset":true,"sets":[{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false},{"weight":0.0,"reps":10,"warmup":false}]},{"name":"Standing Calf Raise","loadType":"weight","superset":true,"sets":[{"weight":15.0,"reps":15,"warmup":false},{"weight":15.0,"reps":15,"warmup":false},{"weight":15.0,"reps":15,"warmup":false},{"weight":15.0,"reps":15,"warmup":false}]}]}];
+const SEED_EX_CONFIGS = {"Meadow Row":{"name":"Meadow Row","loadType":"weight","increment":2.5,"isPyramid":true},"Pull-Up":{"name":"Pull-Up","loadType":"bw_extra","increment":1.25,"isPyramid":false},"Rope Lat Pulldown":{"name":"Rope Lat Pulldown","loadType":"weight","increment":5.0,"isPyramid":false},"One-Arm Cable Row":{"name":"One-Arm Cable Row","loadType":"weight","increment":5.0,"isPyramid":false},"Cable Kelso Shrug":{"name":"Cable Kelso Shrug","loadType":"weight","increment":5.0,"isPyramid":false},"Kneeling Ab Wheel":{"name":"Kneeling Ab Wheel","loadType":"bw_extra","increment":5.0,"isPyramid":false},"Preacher Hammer Curl":{"name":"Preacher Hammer Curl","loadType":"weight","increment":2.5,"isPyramid":false},"Hanging Leg Raise":{"name":"Hanging Leg Raise","loadType":"bw_extra","increment":5.0,"isPyramid":false},"Lean Forward Cable Curl":{"name":"Lean Forward Cable Curl","loadType":"weight","increment":2.5,"isPyramid":false},"Incline Bench Press":{"name":"Incline Bench Press","loadType":"weight","increment":2.5,"isPyramid":true},"Dumbbell Chest Press":{"name":"Dumbbell Chest Press","loadType":"weight","increment":5.0,"isPyramid":false},"Dumbbell Lying Triceps Extension":{"name":"Dumbbell Lying Triceps Extension","loadType":"weight","increment":5.0,"isPyramid":false},"Dumbbell Lateral Raise":{"name":"Dumbbell Lateral Raise","loadType":"weight","increment":2.5,"isPyramid":false},"Face Pull":{"name":"Face Pull","loadType":"weight","increment":5.0,"isPyramid":false},"Triceps Pushdown With Bar":{"name":"Triceps Pushdown With Bar","loadType":"weight","increment":5.0,"isPyramid":false},"Dumbbell Chest Fly":{"name":"Dumbbell Chest Fly","loadType":"weight","increment":5.0,"isPyramid":false},"Cable Crunch":{"name":"Cable Crunch","loadType":"weight","increment":5.0,"isPyramid":false},"Lying Leg Curl":{"name":"Lying Leg Curl","loadType":"weight","increment":2.5,"isPyramid":false},"Pause Squat":{"name":"Pause Squat","loadType":"weight","increment":2.5,"isPyramid":true},"Landmine Squat":{"name":"Landmine Squat","loadType":"weight","increment":5.0,"isPyramid":false},"Step-Up":{"name":"Step-Up","loadType":"bw_extra","increment":5.0,"isPyramid":false},"Cable Romanian Deadlift":{"name":"Cable Romanian Deadlift","loadType":"weight","increment":5.0,"isPyramid":false},"One-Legged Leg Extension":{"name":"One-Legged Leg Extension","loadType":"weight","increment":2.5,"isPyramid":false},"Decline Ab Twist":{"name":"Decline Ab Twist","loadType":"bw_extra","increment":5.0,"isPyramid":false},"Hanging Knee Raise":{"name":"Hanging Knee Raise","loadType":"bw_extra","increment":5.0,"isPyramid":false},"Dumbbell Row":{"name":"Dumbbell Row","loadType":"weight","increment":5.0,"isPyramid":true},"One-Arm Lat Pulldown":{"name":"One-Arm Lat Pulldown","loadType":"weight","increment":5.0,"isPyramid":false},"Cable Wide Grip Seated Row":{"name":"Cable Wide Grip Seated Row","loadType":"weight","increment":5.0,"isPyramid":false},"Cable Close-Grip Seated Row":{"name":"Cable Close-Grip Seated Row","loadType":"weight","increment":5.0,"isPyramid":false},"Dumbbell Kelso Shrug":{"name":"Dumbbell Kelso Shrug","loadType":"weight","increment":5.0,"isPyramid":false},"Cable Curl With Rope":{"name":"Cable Curl With Rope","loadType":"weight","increment":5.0,"isPyramid":false},"Bench Press":{"name":"Bench Press","loadType":"weight","increment":2.5,"isPyramid":true},"Dumbbell Shoulder Press":{"name":"Dumbbell Shoulder Press","loadType":"weight","increment":5.0,"isPyramid":false},"Incline Dumbbell Press":{"name":"Incline Dumbbell Press","loadType":"weight","increment":5.0,"isPyramid":false},"Close-Grip Bench Press":{"name":"Close-Grip Bench Press","loadType":"weight","increment":2.5,"isPyramid":false},"Overhead Cable Triceps Extension":{"name":"Overhead Cable Triceps Extension","loadType":"weight","increment":5.0,"isPyramid":false},"Nordic Hamstring Eccentric":{"name":"Nordic Hamstring Eccentric","loadType":"bw","increment":5.0,"isPyramid":false},"Dumbbell Lunge":{"name":"Dumbbell Lunge","loadType":"weight","increment":5.0,"isPyramid":true},"Deficit Deadlift":{"name":"Deficit Deadlift","loadType":"weight","increment":2.5,"isPyramid":false},"Belt Squat":{"name":"Belt Squat","loadType":"weight","increment":5.0,"isPyramid":false},"Standing Calf Raise":{"name":"Standing Calf Raise","loadType":"weight","increment":2.5,"isPyramid":false},"Cable Lateral Raise":{"name":"Cable Lateral Raise","loadType":"weight","increment":5.0,"isPyramid":false},"Bulgarian Split Squat":{"name":"Bulgarian Split Squat","loadType":"weight","increment":5.0,"isPyramid":false},"Chin-Up":{"name":"Chin-Up","loadType":"bw_extra","increment":1.25,"isPyramid":false}};
+
+// ==================== STATE MANAGEMENT ====================
+const STORAGE_KEY = "ironcoach_db_v1";
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.history) && Array.isArray(parsed.templates)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  const initial = {
+    version: 1,
+    bodyweight: 165.4,
+    bwHistory: [{ date: "2026-12-07", weight: 165.4 }],
+    settings: {
+      promptBodyweight: true,
+      autoRestTimer: true,
+      defaultRestSec: 120,
+      compoundRestSec: 180,
+      barWeight: 45,
+      availablePlates: [45, 35, 25, 10, 5, 2.5, 1.25]
+    },
+    exerciseConfigs: SEED_EX_CONFIGS,
+    templates: SEED_TEMPLATES,
+    history: SEED_HISTORY,
+    activeWorkout: null
+  };
+  saveDB(initial);
+  return initial;
+}
+
+function saveDB(db) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+let DB = loadDB();
+let currentTab = "train";
+let elapsedInterval = null;
+let restInterval = null;
+let restRemaining = 0;
+
+// ==================== RPE COACHING ENGINE ====================
+function getExConfig(name) {
+  if (!DB.exerciseConfigs[name]) {
+    DB.exerciseConfigs[name] = {
+      name,
+      loadType: "weight",
+      increment: 2.5,
+      isPyramid: false
+    };
+    saveDB(DB);
+  }
+  return DB.exerciseConfigs[name];
+}
+
+function roundToIncrement(val, inc) {
+  if (!inc || inc <= 0) return Math.round(val * 100) / 100;
+  return Math.round(val / inc) * inc;
+}
+
+function findLastSessionForExercise(exName, workoutName = null) {
+  // Prefer same workout template first so pyramid vs straight-set structure matches
+  if (workoutName) {
+    for (const s of DB.history) {
+      if (s.workout === workoutName) {
+        const found = s.exercises.find(e => e.name === exName);
+        if (found && found.sets && found.sets.length) return { session: s, exercise: found };
+      }
+    }
+  }
+  for (const s of DB.history) {
+    const found = s.exercises.find(e => e.name === exName);
+    if (found && found.sets && found.sets.length) return { session: s, exercise: found };
+  }
+  return null;
+}
+
+/**
+ * Evaluates last session's sets & RPEs (keeping target reps fixed) and returns
+ * recommended weights per working set + coaching status & explanation.
+ */
+function evaluateProgression(exName, templateSets, workoutName) {
+  const cfg = getExConfig(exName);
+  const inc = cfg.increment || 2.5;
+  const last = findLastSessionForExercise(exName, workoutName);
+
+  const workingTemplateSets = templateSets.filter(s => !s.warmup);
+  if (!last) {
+    return {
+      status: "neutral",
+      badge: "Baseline",
+      reason: "No prior session logged. Complete sets with RPE to unlock coaching.",
+      recommendedSets: templateSets.map(s => ({ ...s }))
+    };
+  }
+
+  const lastWorking = last.exercise.sets.filter(s => !s.warmup);
+  if (lastWorking.length === 0) {
+    return {
+      status: "neutral",
+      badge: "Baseline",
+      reason: "Only warm-ups logged previously.",
+      recommendedSets: templateSets.map(s => ({ ...s }))
+    };
+  }
+
+  // Check if RPEs were recorded in the last session
+  const rpes = lastWorking.map(s => s.rpe).filter(r => r !== null && r !== undefined && !isNaN(r));
+  const lastWeightsStr = cfg.isPyramid
+    ? lastWorking.map(s => `${s.weight}×${s.reps}`).join(" → ")
+    : `${lastWorking[0].weight} lbs × ${lastWorking.map(s => s.reps).join("/")}`;
+
+  if (rpes.length === 0) {
+    return {
+      status: "neutral",
+      badge: "Log RPE",
+      reason: `Last: ${lastWeightsStr} (no RPE logged). Keep load and rate set RPEs today.`,
+      recommendedSets: templateSets.map((s, idx) => {
+        const match = last.exercise.sets[idx];
+        return { ...s, weight: match ? match.weight : s.weight };
+      })
+    };
+  }
+
+  // Evaluate target rep completion against the template's fixed rep targets
+  let allTargetRepsHit = true;
+  let totalRepShortfall = 0;
+  workingTemplateSets.forEach((tSet, i) => {
+    const lSet = lastWorking[i] || lastWorking[lastWorking.length - 1];
+    if (lSet.fail || lSet.reps < tSet.reps) {
+      allTargetRepsHit = false;
+      totalRepShortfall += Math.max(1, tSet.reps - lSet.reps);
+    }
+  });
+
+  const avgRpe = rpes.reduce((a, b) => a + b, 0) / rpes.length;
+  const maxRpe = Math.max(...rpes);
+  const topSetRpe = rpes[rpes.length - 1];
+
+  // For ascending pyramids, check top set (4-rep) RPE + overall working RPE
+  let action = "hold"; // "increase" | "hold" | "deload"
+  let status = "yellow";
+  let badge = "Hold Weight";
+  let reason = "";
+
+  if (!allTargetRepsHit || avgRpe >= 9.5 || maxRpe >= 10) {
+    if (totalRepShortfall >= 2 || avgRpe >= 9.75) {
+      action = "deload";
+      status = "red";
+      badge = "Micro-Deload (-5%)";
+      reason = `Last: ${lastWeightsStr} (Avg RPE ${avgRpe.toFixed(1)}, Peak ${maxRpe}). Missed reps / max effort — trim ~5% to rebuild momentum.`;
+    } else {
+      action = "hold";
+      status = "red";
+      badge = "Hold & Rebuild";
+      reason = `Last: ${lastWeightsStr} (Avg RPE ${avgRpe.toFixed(1)}, Peak ${maxRpe}). Hold weight until all target reps hit cleanly ≤ RPE 9.`;
+    }
+  } else if (avgRpe <= 8.0 && maxRpe <= 8.5 && (!cfg.isPyramid || topSetRpe <= 8.5)) {
+    action = "increase";
+    status = "green";
+    badge = `+${inc} lbs`;
+    reason = `Last: ${lastWeightsStr} (Avg RPE ${avgRpe.toFixed(1)}, Peak ${maxRpe}). All reps hit with room in the tank — add ${inc} lbs.`;
+  } else {
+    action = "hold";
+    status = "yellow";
+    badge = "Consolidate";
+    reason = `Last: ${lastWeightsStr} (Avg RPE ${avgRpe.toFixed(1)}, Peak ${maxRpe}). Target reps hit at high effort — repeat weight to drop RPE ≤ 8.0.`;
+  }
+
+  // Build recommended set weights
+  let workIdx = 0;
+  const recommendedSets = templateSets.map((tSet, rawIdx) => {
+    if (tSet.warmup) {
+      // Scale warmup slightly if working weight increases
+      const baseWu = last.exercise.sets[rawIdx] ? last.exercise.sets[rawIdx].weight : tSet.weight;
+      return { ...tSet, weight: baseWu };
+    }
+    const lSet = lastWorking[workIdx] || lastWorking[lastWorking.length - 1];
+    workIdx++;
+    let nextW = lSet ? lSet.weight : tSet.weight;
+    if (cfg.loadType !== "bw") {
+      if (action === "increase") {
+        nextW = Math.round((nextW + inc) * 100) / 100;
+      } else if (action === "deload") {
+        nextW = Math.max(0, roundToIncrement(nextW * 0.95, inc));
+      }
+    }
+    return { ...tSet, weight: nextW };
+  });
+
+  return { status, badge, reason, recommendedSets, action, inc };
+}
+
+function formatLoad(weight, loadType, bw = DB.bodyweight) {
+  if (loadType === "bw") return `BW (${bw} lbs)`;
+  if (loadType === "bw_extra") {
+    return weight > 0 ? `BW + ${weight} lbs` : `BW (0 extra)`;
+  }
+  return `${weight} lbs`;
+}
+
+function calcE1RM(weight, reps, rpe = null) {
+  if (!weight || weight <= 0 || !reps || reps <= 0) return 0;
+  const rir = rpe ? Math.max(0, 10 - rpe) : 0;
+  const effectiveReps = reps + rir;
+  if (effectiveReps === 1) return weight;
+  return Math.round(weight * (1 + effectiveReps / 30) * 10) / 10;
+}
+
+// ==================== NAVIGATION & VIEWS ====================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+  });
+  render();
+}
+
+function render() {
+  const main = document.getElementById("main-view");
+  const badge = document.getElementById("header-badge");
+
+  if (DB.activeWorkout) {
+    badge.textContent = "Live Session";
+    badge.style.background = "var(--green-bg)";
+    badge.style.color = "var(--green)";
+    renderActiveWorkout(main);
+    return;
+  } else {
+    badge.textContent = "RPE Coach";
+    badge.style.background = "var(--primary-bg)";
+    badge.style.color = "var(--primary)";
+  }
+
+  if (currentTab === "train") renderTrainTab(main);
+  else if (currentTab === "history") renderHistoryTab(main);
+  else if (currentTab === "progress") renderProgressTab(main);
+  else if (currentTab === "exercises") renderExercisesTab(main);
+  else if (currentTab === "settings") renderSettingsTab(main);
+}
+
+// ==================== TAB 1: TRAIN (TEMPLATES & NEXT UP) ====================
+function getNextSuggestedWorkoutName() {
+  if (!DB.history.length) return DB.templates[0]?.name || "";
+  const lastW = DB.history[0].workout;
+  const names = DB.templates.map(t => t.name);
+  const idx = names.indexOf(lastW);
+  if (idx === -1) return names[0] || "";
+  return names[(idx + 1) % names.length];
+}
+
+function renderTrainTab(container) {
+  const nextUpName = getNextSuggestedWorkoutName();
+  const lastSession = DB.history[0];
+  const lastDateStr = lastSession
+    ? new Date(lastSession.start).toLocaleDateString("en-CA", { month: "short", day: "numeric" })
+    : "None";
+
+  let html = `
+    <div class="bw-card">
+      <div>
+        <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Current Bodyweight</div>
+        <div class="bw-val">${DB.bodyweight} <span style="font-size:13px; font-weight:600; color:var(--text-muted);">lbs</span></div>
+        <div style="font-size:11.5px; color:var(--text-dim);">Used for Pull-Ups & BW+ lifts</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="openBodyweightModal(null)">Log BW</button>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin: 12px 2px 8px;">
+      <span class="section-label" style="margin:0;">Your Rotation (Last: ${lastSession ? lastSession.workout : '—'} on ${lastDateStr})</span>
+      <button class="btn btn-secondary btn-sm" onclick="openTemplateEditor(null)">+ New Routine</button>
+    </div>
+  `;
+
+  DB.templates.forEach(tmpl => {
+    const isNext = tmpl.name === nextUpName;
+    let readyToBumpCount = 0;
+    const summaryLines = tmpl.exercises.map(ex => {
+      const prog = evaluateProgression(ex.name, ex.sets, tmpl.name);
+      if (prog.action === "increase") readyToBumpCount++;
+      const workSets = prog.recommendedSets.filter(s => !s.warmup);
+      const cfg = getExConfig(ex.name);
+      let loadSummary = "";
+      if (cfg.loadType === "bw") loadSummary = "BW";
+      else if (cfg.loadType === "bw_extra") loadSummary = workSets[0]?.weight > 0 ? `BW+${workSets[0].weight}` : "BW";
+      else if (cfg.isPyramid) loadSummary = `${workSets[0]?.weight}→${workSets[workSets.length - 1]?.weight} lbs`;
+      else loadSummary = `${workSets[0]?.weight} lbs`;
+
+      const bumpTag = prog.action === "increase"
+        ? `<span style="color:var(--green); font-weight:700;">▲ +${prog.inc}</span>`
+        : prog.action === "deload"
+        ? `<span style="color:var(--red); font-weight:700;">▼ -5%</span>`
+        : "";
+
+      return `<div style="display:flex; justify-content:space-between; gap:8px;">
+        <span style="color:var(--text);">${ex.superset ? '⚡ ' : ''}${ex.name}</span>
+        <span style="white-space:nowrap;">${workSets.length}×${cfg.isPyramid ? '10/8/6/4' : workSets[0]?.reps} @ ${loadSummary} ${bumpTag}</span>
+      </div>`;
+    }).join("");
+
+    html += `
+      <div class="workout-card ${isNext ? 'next-up' : ''}">
+        <div class="card-header">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:16px;">${tmpl.name}</strong>
+              ${isNext ? '<span class="badge-pill">Up Next</span>' : ''}
+              ${readyToBumpCount > 0 ? `<span class="tag" style="background:var(--green-bg); color:var(--green);">${readyToBumpCount} Ready ▲</span>` : ''}
+            </div>
+            <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${tmpl.exercises.length} exercises</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="openTemplateEditor('${tmpl.id}')">Edit</button>
+            <button class="btn btn-primary btn-sm" onclick="initiateWorkout('${tmpl.id}')">Start</button>
+          </div>
+        </div>
+        <div class="ex-preview-list">${summaryLines}</div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+// ==================== WORKOUT INITIATION & OPTIONAL BW PROMPT ====================
+function initiateWorkout(templateId) {
+  if (DB.settings.promptBodyweight) {
+    openBodyweightModal(templateId);
+  } else {
+    startWorkoutFromTemplate(templateId);
+  }
+}
+
+function openBodyweightModal(pendingTemplateId) {
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>${pendingTemplateId ? 'Pre-Workout Weigh-In' : 'Update Bodyweight'}</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+          Optional weigh-in to keep weighted pull-ups and total system load accurate.
+        </p>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:14px;">
+          <input type="number" step="0.1" id="bw-modal-input" class="input-field" style="font-size:18px; font-weight:700;" value="${DB.bodyweight}" />
+          <span style="font-weight:700; color:var(--text-muted);">lbs</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          ${pendingTemplateId ? `<button class="btn btn-secondary" style="flex:1;" onclick="closeModal(); startWorkoutFromTemplate('${pendingTemplateId}')">Skip (${DB.bodyweight} lbs)</button>` : ''}
+          <button class="btn btn-primary" style="flex:1;" onclick="saveBodyweightAndContinue('${pendingTemplateId || ''}')">
+            ${pendingTemplateId ? 'Save & Start Workout' : 'Save Bodyweight'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => document.getElementById("bw-modal-input")?.focus(), 50);
+}
+
+function saveBodyweightAndContinue(pendingTemplateId) {
+  const val = parseFloat(document.getElementById("bw-modal-input").value);
+  if (!isNaN(val) && val > 50 && val < 600) {
+    DB.bodyweight = Math.round(val * 10) / 10;
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = DB.bwHistory.find(x => x.date === today);
+    if (existing) existing.weight = DB.bodyweight;
+    else DB.bwHistory.unshift({ date: today, weight: DB.bodyweight });
+    saveDB(DB);
+  }
+  closeModal();
+  if (pendingTemplateId) {
+    startWorkoutFromTemplate(pendingTemplateId);
+  } else {
+    render();
+  }
+}
+
+function startWorkoutFromTemplate(templateId) {
+  const tmpl = DB.templates.find(t => t.id === templateId);
+  if (!tmpl) return;
+
+  const exercises = tmpl.exercises.map(ex => {
+    const prog = evaluateProgression(ex.name, ex.sets, tmpl.name);
+    const last = findLastSessionForExercise(ex.name, tmpl.name);
+    return {
+      name: ex.name,
+      loadType: ex.loadType || getExConfig(ex.name).loadType,
+      superset: !!ex.superset,
+      coach: {
+        status: prog.status,
+        badge: prog.badge,
+        reason: prog.reason
+      },
+      sets: prog.recommendedSets.map((s, idx) => {
+        const prevSet = last && last.exercise.sets[idx] ? last.exercise.sets[idx] : null;
+        return {
+          weight: s.weight,
+          reps: s.reps,
+          warmup: !!s.warmup,
+          rpe: null,
+          fail: false,
+          checked: false,
+          prevText: prevSet
+            ? `${prevSet.weight}×${prevSet.reps}${prevSet.rpe ? ' @' + prevSet.rpe : ''}`
+            : "—"
+        };
+      })
+    };
+  });
+
+  DB.activeWorkout = {
+    id: "sess_" + Date.now(),
+    templateId: tmpl.id,
+    workout: tmpl.name,
+    start: Date.now(),
+    bodyweight: DB.bodyweight,
+    notes: "",
+    exercises
+  };
+  saveDB(DB);
+  startElapsedClock();
+  render();
+}
+
+// ==================== ACTIVE WORKOUT LOGGER ====================
+function startElapsedClock() {
+  if (elapsedInterval) clearInterval(elapsedInterval);
+  elapsedInterval = setInterval(() => {
+    const el = document.getElementById("active-elapsed");
+    if (!el || !DB.activeWorkout) return;
+    const sec = Math.floor((Date.now() - DB.activeWorkout.start) / 1000);
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }, 1000);
+}
+
+function renderActiveWorkout(container) {
+  const aw = DB.activeWorkout;
+  const totalSets = aw.exercises.reduce((acc, e) => acc + e.sets.length, 0);
+  const doneSets = aw.exercises.reduce((acc, e) => acc + e.sets.filter(s => s.checked).length, 0);
+
+  let html = `
+    <div class="active-banner">
+      <div>
+        <div style="font-weight:800; font-size:16px; color:var(--text);">${aw.workout}</div>
+        <div style="font-size:12px; color:var(--primary);">
+          <span id="active-elapsed">00:00</span> • ${doneSets}/${totalSets} sets • BW ${aw.bodyweight} lbs
+        </div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-danger btn-sm" onclick="discardWorkout()">Discard</button>
+        <button class="btn btn-green btn-sm" onclick="finishWorkout()">Finish</button>
+      </div>
+    </div>
+  `;
+
+  aw.exercises.forEach((ex, exIdx) => {
+    const cfg = getExConfig(ex.name);
+    const weightColLabel = ex.loadType === "bw_extra" ? "+LBS" : ex.loadType === "bw" ? "BW" : "LBS";
+
+    html += `
+      <div class="ex-block ${ex.superset ? 'superset-linked' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:15.5px;">${ex.name}</strong>
+              ${ex.superset ? '<span class="tag tag-ss">Superset</span>' : ''}
+              ${cfg.isPyramid ? '<span class="tag tag-pyr">Pyramid</span>' : ''}
+              ${ex.loadType === 'bw_extra' ? '<span class="tag tag-bw">BW+</span>' : ''}
+            </div>
+            <div style="font-size:11.5px; color:var(--text-dim); margin-top:2px;">
+              Step: ±${cfg.increment} lbs • Tap set # to toggle Warm-up
+            </div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-secondary btn-sm" onclick="openPlateModalForSet(${exIdx})" title="Plate math">🍽️</button>
+            <button class="btn btn-secondary btn-sm" onclick="openExerciseSwapOrRemove(${exIdx})">•••</button>
+          </div>
+        </div>
+
+        <div class="coach-pill coach-${ex.coach.status}">
+          <span style="font-weight:800; white-space:nowrap;">[${ex.coach.badge}]</span>
+          <span>${ex.coach.reason}</span>
+        </div>
+
+        <div class="set-grid-header">
+          <div>Set</div>
+          <div>Prev</div>
+          <div>${weightColLabel}</div>
+          <div>Reps</div>
+          <div>RPE</div>
+          <div>✓</div>
+        </div>
+    `;
+
+    let workingCounter = 0;
+    ex.sets.forEach((st, sIdx) => {
+      if (!st.warmup) workingCounter++;
+      const setLabel = st.warmup ? "W" : workingCounter;
+      const rpeClass = st.rpe
+        ? (st.rpe >= 9.5 ? "max-rpe" : st.rpe >= 8.5 ? "high-rpe" : "has-rpe")
+        : "";
+
+      html += `
+        <div class="set-row ${st.checked ? 'done' : ''} ${st.warmup ? 'warmup-row' : ''}">
+          <button class="set-num-btn ${st.warmup ? 'is-warmup' : ''}" onclick="toggleWarmup(${exIdx}, ${sIdx})">${setLabel}</button>
+          <div class="ghost-text">${st.prevText}</div>
+          <input
+            type="number"
+            step="0.25"
+            class="set-input"
+            value="${st.weight}"
+            ${ex.loadType === 'bw' ? 'disabled' : ''}
+            onchange="updateSetField(${exIdx}, ${sIdx}, 'weight', this.value)"
+          />
+          <input
+            type="number"
+            step="1"
+            class="set-input"
+            value="${st.reps}"
+            onchange="updateSetField(${exIdx}, ${sIdx}, 'reps', this.value)"
+          />
+          <button class="rpe-btn ${rpeClass}" onclick="openRpePicker(${exIdx}, ${sIdx})">
+            ${st.rpe !== null ? st.rpe : 'RPE'}
+          </button>
+          <button class="check-btn ${st.checked ? 'checked' : ''}" onclick="toggleSetChecked(${exIdx}, ${sIdx})">
+            ✓
+          </button>
+        </div>
+      `;
+    });
+
+    html += `
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="addSetToActive(${exIdx})">+ Add Set</button>
+          ${ex.sets.length > 1 ? `<button class="btn btn-secondary btn-sm" onclick="removeLastSetFromActive(${exIdx})">- Remove</button>` : ''}
+        </div>
+      </div>
+    `;
+  });
+
+  html += `
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-secondary" style="flex:1;" onclick="openAddExerciseToActive()">+ Add Exercise</button>
+      <button class="btn btn-green" style="flex:1;" onclick="finishWorkout()">Finish & Save</button>
+    </div>
+  `;
+
+  container.innerHTML = html;
+  startElapsedClock();
+}
+
+function toggleWarmup(exIdx, sIdx) {
+  const st = DB.activeWorkout.exercises[exIdx].sets[sIdx];
+  st.warmup = !st.warmup;
+  saveDB(DB);
+  render();
+}
+
+function updateSetField(exIdx, sIdx, field, val) {
+  const num = parseFloat(val);
+  if (!isNaN(num) && num >= 0) {
+    DB.activeWorkout.exercises[exIdx].sets[sIdx][field] = num;
+    saveDB(DB);
+  }
+}
+
+function toggleSetChecked(exIdx, sIdx) {
+  const ex = DB.activeWorkout.exercises[exIdx];
+  const st = ex.sets[sIdx];
+  st.checked = !st.checked;
+  saveDB(DB);
+  render();
+
+  if (st.checked && DB.settings.autoRestTimer) {
+    const cfg = getExConfig(ex.name);
+    const sec = cfg.isPyramid ? DB.settings.compoundRestSec : DB.settings.defaultRestSec;
+    startRestTimer(sec);
+    // If working set and RPE isn't set yet, prompt RPE right away for fast logging
+    if (!st.warmup && st.rpe === null) {
+      openRpePicker(exIdx, sIdx);
+    }
+  }
+}
+
+function addSetToActive(exIdx) {
+  const ex = DB.activeWorkout.exercises[exIdx];
+  const last = ex.sets[ex.sets.length - 1];
+  ex.sets.push({
+    weight: last ? last.weight : 0,
+    reps: last ? last.reps : 10,
+    warmup: false,
+    rpe: null,
+    fail: false,
+    checked: false,
+    prevText: "—"
+  });
+  saveDB(DB);
+  render();
+}
+
+function removeLastSetFromActive(exIdx) {
+  const ex = DB.activeWorkout.exercises[exIdx];
+  if (ex.sets.length > 1) {
+    ex.sets.pop();
+    saveDB(DB);
+    render();
+  }
+}
+
+// ==================== RPE PICKER MODAL ====================
+const RPE_SCALE = [
+  { val: 6.5, label: "3.5 RIR", desc: "Fast bar speed" },
+  { val: 7.0, label: "3 RIR", desc: "Moderate, crisp" },
+  { val: 7.5, label: "2.5 RIR", desc: "Strong, controlled" },
+  { val: 8.0, label: "2 RIR", desc: "Target progression" },
+  { val: 8.5, label: "1.5 RIR", desc: "Challenging" },
+  { val: 9.0, label: "1 RIR", desc: "Hard, 1 rep left" },
+  { val: 9.5, label: "0.5 RIR", desc: "Near limit" },
+  { val: 10.0, label: "0 RIR", desc: "Max effort / failure" }
+];
+
+function openRpePicker(exIdx, sIdx) {
+  const ex = DB.activeWorkout.exercises[exIdx];
+  const st = ex.sets[sIdx];
+  const root = document.getElementById("modal-root");
+
+  const buttonsHtml = RPE_SCALE.map(r => `
+    <button class="rpe-choice ${st.rpe === r.val ? 'selected' : ''}" onclick="selectRpe(${exIdx}, ${sIdx}, ${r.val})">
+      <strong>RPE ${r.val}</strong>
+      <span>${r.label} • ${r.desc}</span>
+    </button>
+  `).join("");
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>${ex.name} — Set ${sIdx + 1} (${st.weight} × ${st.reps})</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:12.5px; color:var(--text-muted);">
+          Coach rule: Hitting all target reps at <strong>Avg RPE ≤ 8.0</strong> triggers a weight bump next workout.
+        </p>
+        <div class="rpe-grid">${buttonsHtml}</div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="btn btn-secondary" style="flex:1;" onclick="selectRpe(${exIdx}, ${sIdx}, null)">Clear RPE</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="markSetFailed(${exIdx}, ${sIdx})">
+            ${st.fail ? 'Unmark Failure' : 'Mark Failure'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function selectRpe(exIdx, sIdx, val) {
+  const st = DB.activeWorkout.exercises[exIdx].sets[sIdx];
+  st.rpe = val;
+  if (val !== null) st.checked = true;
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+function markSetFailed(exIdx, sIdx) {
+  const st = DB.activeWorkout.exercises[exIdx].sets[sIdx];
+  st.fail = !st.fail;
+  if (st.fail) st.rpe = 10;
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+// ==================== FINISH / DISCARD WORKOUT ====================
+function finishWorkout() {
+  const aw = DB.activeWorkout;
+  if (!aw) return;
+
+  // Keep checked sets; if user didn't check boxes, ask confirmation or include filled sets
+  const cleanedExercises = aw.exercises.map(ex => {
+    const checkedSets = ex.sets.filter(s => s.checked);
+    const setsToSave = checkedSets.length > 0 ? checkedSets : ex.sets;
+    return {
+      name: ex.name,
+      loadType: ex.loadType,
+      superset: ex.superset,
+      sets: setsToSave.map(s => ({
+        weight: s.weight,
+        reps: s.reps,
+        warmup: s.warmup,
+        fail: s.fail,
+        rpe: s.rpe
+      }))
+    };
+  });
+
+  const completedSession = {
+    id: aw.id,
+    workout: aw.workout,
+    start: aw.start,
+    end: Date.now(),
+    bodyweight: aw.bodyweight,
+    exercises: cleanedExercises
+  };
+
+  DB.history.unshift(completedSession);
+
+  // Sync template structure (sets/reps/superset order) if exercises were added/removed, keeping fixed rep targets
+  const tmpl = DB.templates.find(t => t.id === aw.templateId);
+  if (tmpl) {
+    tmpl.exercises = cleanedExercises.map(ex => ({
+      name: ex.name,
+      loadType: ex.loadType,
+      superset: ex.superset,
+      sets: ex.sets.map(s => ({
+        weight: s.weight,
+        reps: s.reps,
+        warmup: s.warmup
+      }))
+    }));
+  }
+
+  DB.activeWorkout = null;
+  saveDB(DB);
+  stopRestTimer();
+  if (elapsedInterval) clearInterval(elapsedInterval);
+  currentTab = "history";
+  render();
+}
+
+function discardWorkout() {
+  if (confirm("Discard current workout without saving?")) {
+    DB.activeWorkout = null;
+    saveDB(DB);
+    stopRestTimer();
+    if (elapsedInterval) clearInterval(elapsedInterval);
+    render();
+  }
+}
+
+function openExerciseSwapOrRemove(exIdx) {
+  const ex = DB.activeWorkout.exercises[exIdx];
+  const cfg = getExConfig(ex.name);
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>${ex.name} Options</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div class="toggle-row">
+          <span>Weight Increment (lbs)</span>
+          <select class="input-field" style="width:110px;" onchange="updateExIncrement('${ex.name}', this.value)">
+            ${[1.25, 2.5, 5, 10].map(v => `<option value="${v}" ${cfg.increment === v ? 'selected' : ''}>±${v} lbs</option>`).join("")}
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>Superset Badge</span>
+          <button class="switch ${ex.superset ? 'on' : ''}" onclick="toggleActiveSuperset(${exIdx})"></button>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-danger btn-block" onclick="removeActiveExercise(${exIdx})">Remove Exercise from Workout</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateExIncrement(name, val) {
+  const cfg = getExConfig(name);
+  cfg.increment = parseFloat(val);
+  saveDB(DB);
+}
+
+function toggleActiveSuperset(exIdx) {
+  DB.activeWorkout.exercises[exIdx].superset = !DB.activeWorkout.exercises[exIdx].superset;
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+function removeActiveExercise(exIdx) {
+  DB.activeWorkout.exercises.splice(exIdx, 1);
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+function openAddExerciseToActive() {
+  const names = Object.keys(DB.exerciseConfigs).sort();
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>Add Exercise</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <input type="text" id="new-ex-custom" class="input-field" placeholder="Or type new exercise name..." style="margin-bottom:10px;" />
+        <button class="btn btn-primary btn-block" style="margin-bottom:12px;" onclick="confirmAddExerciseToActive(document.getElementById('new-ex-custom').value)">Add Custom Exercise</button>
+        <div style="max-height:45dvh; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+          ${names.map(n => `
+            <button class="btn btn-secondary" style="justify-content:space-between;" onclick="confirmAddExerciseToActive('${n.replace(/'/g, "\\'")}')">
+              <span>${n}</span>
+              <span style="font-size:12px; color:var(--text-dim);">±${DB.exerciseConfigs[n].increment} lbs</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmAddExerciseToActive(name) {
+  const clean = (name || "").trim();
+  if (!clean) return;
+  const cfg = getExConfig(clean);
+  const defaultSets = [
+    { weight: 0, reps: 10, warmup: false },
+    { weight: 0, reps: 10, warmup: false },
+    { weight: 0, reps: 10, warmup: false }
+  ];
+  const prog = evaluateProgression(clean, defaultSets, DB.activeWorkout.workout);
+  DB.activeWorkout.exercises.push({
+    name: clean,
+    loadType: cfg.loadType,
+    superset: false,
+    coach: { status: prog.status, badge: prog.badge, reason: prog.reason },
+    sets: prog.recommendedSets.map(s => ({
+      weight: s.weight,
+      reps: s.reps,
+      warmup: false,
+      rpe: null,
+      fail: false,
+      checked: false,
+      prevText: "—"
+    }))
+  });
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+// ==================== REST TIMER & PLATE CALCULATOR ====================
+function startRestTimer(seconds) {
+  restRemaining = seconds;
+  document.getElementById("rest-bar").classList.remove("hidden");
+  updateRestDisplay();
+  if (restInterval) clearInterval(restInterval);
+  restInterval = setInterval(() => {
+    restRemaining--;
+    updateRestDisplay();
+    if (restRemaining <= 0) {
+      stopRestTimer();
+      if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 400]);
+      playBeep();
+    }
+  }, 1000);
+}
+
+function updateRestDisplay() {
+  const m = Math.floor(Math.max(0, restRemaining) / 60);
+  const s = Math.max(0, restRemaining) % 60;
+  document.getElementById("rest-time-display").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function adjustRest(delta) {
+  restRemaining = Math.max(5, restRemaining + delta);
+  updateRestDisplay();
+}
+
+function stopRestTimer() {
+  if (restInterval) clearInterval(restInterval);
+  document.getElementById("rest-bar").classList.add("hidden");
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 880;
+    gain.gain.value = 0.2;
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, 250);
+  } catch (e) {}
+}
+
+function openTimerModal() {
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>Start Rest Timer</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+          ${[60, 90, 120, 150, 180, 240].map(sec => `
+            <button class="btn btn-secondary" onclick="closeModal(); startRestTimer(${sec})">
+              ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openPlateModalForSet(exIdx) {
+  const ex = DB.activeWorkout.exercises[exIdx];
+  const working = ex.sets.filter(s => !s.warmup);
+  const target = working.length ? working[working.length - 1].weight : ex.sets[0].weight;
+  openPlateModal(target);
+}
+
+function openPlateModal(initialWeight = 215) {
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>Barbell Plate Calculator</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="number" step="2.5" id="plate-target-input" class="input-field" style="font-size:18px; font-weight:700;" value="${initialWeight}" oninput="renderPlatesVisual()" />
+          <span style="font-weight:700; color:var(--text-muted);">lbs (${DB.settings.barWeight} lb bar)</span>
+        </div>
+        <div class="plate-bar" id="plate-visual-box"></div>
+        <div id="plate-text-summary" style="text-align:center; font-size:13px; color:var(--text-muted);"></div>
+      </div>
+    </div>
+  `;
+  renderPlatesVisual();
+}
+
+function renderPlatesVisual() {
+  const total = parseFloat(document.getElementById("plate-target-input").value) || 0;
+  const bar = DB.settings.barWeight || 45;
+  const box = document.getElementById("plate-visual-box");
+  const summary = document.getElementById("plate-text-summary");
+
+  if (total <= bar) {
+    box.innerHTML = `<div class="bar-sleeve" style="width:140px;"></div>`;
+    summary.textContent = total === bar ? "Empty 45 lb barbell" : "Weight is below barbell weight";
+    return;
+  }
+
+  let perSide = (total - bar) / 2;
+  const plates = [45, 35, 25, 10, 5, 2.5, 1.25];
+  const colors = { 45: "#2563eb", 35: "#eab308", 25: "#16a34a", 10: "#f8fafc", 5: "#ef4444", 2.5: "#64748b", 1.25: "#a855f7" };
+  const heights = { 45: 76, 35: 68, 25: 60, 10: 48, 5: 40, 2.5: 34, 1.25: 28 };
+  const chosen = [];
+
+  for (const p of plates) {
+    while (perSide >= p - 0.001) {
+      chosen.push(p);
+      perSide = Math.round((perSide - p) * 100) / 100;
+    }
+  }
+
+  box.innerHTML = `<div class="bar-sleeve"></div>` + chosen.map(p => `
+    <div class="plate-disc" style="height:${heights[p]}px; background:${colors[p]}; color:${p === 10 ? '#0f172a' : '#fff'};">
+      ${p}
+    </div>
+  `).join("") + `<div class="bar-sleeve" style="width:14px;"></div>`;
+
+  summary.textContent = chosen.length
+    ? `Per side: ${chosen.join(" + ")} lbs` + (perSide > 0 ? ` (rem: ${perSide} lbs)` : "")
+    : "Bar only";
+}
+
+// ==================== TAB 2: HISTORY ====================
+function renderHistoryTab(container) {
+  let html = `<div class="section-label">Completed Sessions (${DB.history.length})</div>`;
+  DB.history.forEach((sess, idx) => {
+    const d = new Date(sess.start);
+    const dateStr = d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    const durMin = sess.end && sess.start ? Math.round((sess.end - sess.start) / 60000) : null;
+    const durText = durMin && durMin > 0 && durMin < 240 ? ` • ${durMin}m` : "";
+
+    const exSummary = sess.exercises.map(ex => {
+      const workSets = ex.sets.filter(s => !s.warmup);
+      const rpes = workSets.map(s => s.rpe).filter(r => r !== null && r !== undefined);
+      const avgRpe = rpes.length ? ` • RPE ${(rpes.reduce((a,b)=>a+b,0)/rpes.length).toFixed(1)}` : "";
+      const topSet = workSets.reduce((best, cur) => (cur.weight > (best?.weight || -1) ? cur : best), workSets[0]);
+      const loadStr = ex.loadType === "bw" ? "BW"
+        : ex.loadType === "bw_extra" ? (topSet?.weight > 0 ? `BW+${topSet.weight}` : "BW")
+        : `${topSet?.weight || 0} lbs`;
+
+      return `<div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-muted);">
+        <span>${ex.name}</span>
+        <span>${workSets.length} sets • top ${loadStr}×${topSet?.reps || 0}${avgRpe}</span>
+      </div>`;
+    }).join("");
+
+    html += `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <strong style="font-size:15.5px;">${sess.workout}</strong>
+            <div style="font-size:12px; color:var(--text-dim);">${dateStr}${durText}</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="openSessionDetail(${idx})">Details</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px; margin-top:6px;">
+          ${exSummary}
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function openSessionDetail(idx) {
+  const sess = DB.history[idx];
+  const root = document.getElementById("modal-root");
+  const d = new Date(sess.start).toLocaleDateString("en-CA", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+
+  const blocks = sess.exercises.map(ex => `
+    <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <strong style="color:var(--primary);">${ex.name}</strong>
+      <div style="margin-top:4px; display:flex; flex-direction:column; gap:3px; font-size:13px;">
+        ${ex.sets.map((s, i) => `
+          <div style="display:flex; justify-content:space-between; color:${s.warmup ? 'var(--text-dim)' : 'var(--text)'};">
+            <span>${s.warmup ? 'Warm-up' : 'Set ' + (i + 1)}</span>
+            <span>${ex.loadType === 'bw_extra' ? 'BW + ' + s.weight : s.weight} lbs × ${s.reps} reps ${s.rpe ? '@ RPE ' + s.rpe : ''}</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>${sess.workout}</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:12px;">${d}</div>
+        ${blocks}
+        <button class="btn btn-danger btn-block" onclick="deleteHistorySession(${idx})">Delete Session</button>
+      </div>
+    </div>
+  `;
+}
+
+function deleteHistorySession(idx) {
+  if (confirm("Delete this logged session?")) {
+    DB.history.splice(idx, 1);
+    saveDB(DB);
+    closeModal();
+    render();
+  }
+}
+
+// ==================== TAB 3: PROGRESS & CHARTS ====================
+let selectedProgressEx = "Bench Press";
+
+function renderProgressTab(container) {
+  const allNames = Object.keys(DB.exerciseConfigs).sort();
+  if (!allNames.includes(selectedProgressEx) && allNames.length) selectedProgressEx = allNames[0];
+
+  // Collect chronological data points for selected exercise
+  const points = [];
+  [...DB.history].reverse().forEach(sess => {
+    const ex = sess.exercises.find(e => e.name === selectedProgressEx);
+    if (!ex) return;
+    const workSets = ex.sets.filter(s => !s.warmup);
+    if (!workSets.length) return;
+    const cfg = getExConfig(selectedProgressEx);
+    let bestE1rm = 0;
+    let topWeight = 0;
+    workSets.forEach(s => {
+      const totalLoad = cfg.loadType === "bw_extra" ? (sess.bodyweight || DB.bodyweight) + s.weight
+        : cfg.loadType === "bw" ? (sess.bodyweight || DB.bodyweight)
+        : s.weight;
+      if (s.weight > topWeight) topWeight = s.weight;
+      const e1 = calcE1RM(totalLoad, s.reps, s.rpe);
+      if (e1 > bestE1rm) bestE1rm = e1;
+    });
+    points.push({
+      date: new Date(sess.start).toLocaleDateString("en-CA", { month: "short", day: "numeric" }),
+      topWeight,
+      e1rm: bestE1rm,
+      sets: workSets
+    });
+  });
+
+  const latestPt = points[points.length - 1];
+  const bestPt = points.reduce((b, c) => (c.e1rm > (b?.e1rm || 0) ? c : b), null);
+
+  let svgChart = `<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--text-dim); font-size:13px;">Log at least 2 sessions to view trend line</div>`;
+  if (points.length >= 2) {
+    const vals = points.map(p => p.e1rm);
+    const minV = Math.min(...vals) * 0.97;
+    const maxV = Math.max(...vals) * 1.03 || 100;
+    const w = 320, h = 130, pad = 16;
+    const coords = points.map((p, i) => {
+      const x = pad + (i / (points.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((p.e1rm - minV) / (maxV - minV || 1)) * (h - pad * 2);
+      return { x, y, label: p.date, val: p.e1rm };
+    });
+    const poly = coords.map(c => `${c.x},${c.y}`).join(" ");
+    svgChart = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:100%; overflow:visible;">
+        <polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+        ${coords.map(c => `
+          <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.5" />
+          <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="700">${Math.round(c.val)}</text>
+          <text x="${c.x}" y="${h - 1}" text-anchor="middle" fill="#64748b" font-size="9.5">${c.label}</text>
+        `).join("")}
+      </svg>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="section-label">Lift Progression & e1RM</div>
+    <div class="card">
+      <select class="input-field" style="font-weight:700; margin-bottom:12px;" onchange="selectedProgressEx = this.value; render();">
+        ${allNames.map(n => `<option value="${n}" ${n === selectedProgressEx ? 'selected' : ''}>${n}</option>`).join("")}
+      </select>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div style="background:var(--surface-2); padding:10px; border-radius:10px;">
+          <div style="font-size:11px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">Best Est. 1RM</div>
+          <div style="font-size:19px; font-weight:800; color:var(--primary);">${bestPt ? bestPt.e1rm + ' lbs' : '—'}</div>
+        </div>
+        <div style="background:var(--surface-2); padding:10px; border-radius:10px;">
+          <div style="font-size:11px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">Latest Top Load</div>
+          <div style="font-size:19px; font-weight:800;">${latestPt ? latestPt.topWeight + ' lbs' : '—'}</div>
+        </div>
+      </div>
+
+      <div class="chart-box">${svgChart}</div>
+    </div>
+
+    <div class="section-label">Session Breakdown (${selectedProgressEx})</div>
+    ${[...points].reverse().map(p => `
+      <div class="card" style="padding:10px 14px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <strong>${p.date}</strong>
+          <span style="color:var(--primary); font-weight:700;">e1RM: ${p.e1rm} lbs</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">
+          ${p.sets.map(s => `${s.weight}×${s.reps}${s.rpe ? ' (@' + s.rpe + ')' : ''}`).join("  •  ")}
+        </div>
+      </div>
+    `).join("")}
+  `;
+}
+
+// ==================== TAB 4: EXERCISES & INCREMENT RULES ====================
+function renderExercisesTab(container) {
+  const names = Object.keys(DB.exerciseConfigs).sort();
+  let html = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 2px 10px;">
+      <span class="section-label" style="margin:0;">Exercise Library (${names.length})</span>
+      <button class="btn btn-primary btn-sm" onclick="openNewExerciseModal()">+ Add Exercise</button>
+    </div>
+  `;
+
+  names.forEach(name => {
+    const cfg = DB.exerciseConfigs[name];
+    html += `
+      <div class="card" style="padding:12px 14px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <strong style="font-size:14.5px;">${name}</strong>
+            <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">
+              ${cfg.loadType === 'bw_extra' ? 'Bodyweight + Extra' : cfg.loadType === 'bw' ? 'Bodyweight Only' : 'External Weight'}
+              ${cfg.isPyramid ? ' • Pyramid Structure' : ' • Straight Sets'}
+            </div>
+          </div>
+          <select class="input-field" style="width:105px; padding:6px 8px; font-size:13px; font-weight:700;" onchange="updateExIncrement('${name.replace(/'/g, "\\'")}', this.value)">
+            ${[1.25, 2.5, 5, 10].map(v => `<option value="${v}" ${cfg.increment === v ? 'selected' : ''}>+${v} lbs</option>`).join("")}
+          </select>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function openNewExerciseModal() {
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>New Exercise</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <input type="text" id="ex-create-name" class="input-field" placeholder="Exercise name (e.g., Chin-Up)" />
+          <select id="ex-create-type" class="input-field">
+            <option value="weight">Standard Weight (lbs)</option>
+            <option value="bw_extra">Bodyweight + Extra Weight</option>
+            <option value="bw">Bodyweight Only</option>
+          </select>
+          <select id="ex-create-inc" class="input-field">
+            <option value="1.25">Increment: +1.25 lbs</option>
+            <option value="2.5" selected>Increment: +2.5 lbs</option>
+            <option value="5">Increment: +5 lbs</option>
+            <option value="10">Increment: +10 lbs</option>
+          </select>
+          <button class="btn btn-primary btn-block" onclick="saveNewExercise()">Save Exercise</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function saveNewExercise() {
+  const name = document.getElementById("ex-create-name").value.trim();
+  if (!name) return;
+  DB.exerciseConfigs[name] = {
+    name,
+    loadType: document.getElementById("ex-create-type").value,
+    increment: parseFloat(document.getElementById("ex-create-inc").value),
+    isPyramid: false
+  };
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+// ==================== TEMPLATE EDITOR ====================
+function openTemplateEditor(templateId) {
+  const isNew = !templateId;
+  const tmpl = isNew
+    ? { id: "tmpl_" + Date.now(), name: "New Workout", exercises: [] }
+    : JSON.parse(JSON.stringify(DB.templates.find(t => t.id === templateId)));
+
+  window._editingTemplate = tmpl;
+  renderTemplateEditorModal();
+}
+
+function renderTemplateEditorModal() {
+  const tmpl = window._editingTemplate;
+  const root = document.getElementById("modal-root");
+  const allNames = Object.keys(DB.exerciseConfigs).sort();
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>Edit Routine</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <input type="text" class="input-field" style="font-weight:700; margin-bottom:12px;" value="${tmpl.name}" onchange="window._editingTemplate.name = this.value" />
+
+        ${tmpl.exercises.map((ex, i) => `
+          <div style="background:var(--surface-2); padding:10px; border-radius:10px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${ex.name}</strong>
+              <div style="display:flex; gap:4px;">
+                <button class="btn btn-secondary btn-sm" onclick="moveTmplEx(${i}, -1)">↑</button>
+                <button class="btn btn-secondary btn-sm" onclick="moveTmplEx(${i}, 1)">↓</button>
+                <button class="btn btn-danger btn-sm" onclick="removeTmplEx(${i})">✕</button>
+              </div>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+              ${ex.sets.length} sets (${ex.sets.map(s => (s.warmup ? 'W:' : '') + s.reps + 'r').join(', ')})
+            </div>
+          </div>
+        `).join("")}
+
+        <div style="display:flex; gap:6px; margin:12px 0;">
+          <select id="tmpl-add-ex-select" class="input-field" style="flex:1;">
+            ${allNames.map(n => `<option value="${n}">${n}</option>`).join("")}
+          </select>
+          <button class="btn btn-secondary" onclick="addExToEditingTmpl()">+ Add</button>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="saveEditingTemplate()">Save Routine</button>
+      </div>
+    </div>
+  `;
+}
+
+function moveTmplEx(idx, dir) {
+  const arr = window._editingTemplate.exercises;
+  const target = idx + dir;
+  if (target < 0 || target >= arr.length) return;
+  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  renderTemplateEditorModal();
+}
+
+function removeTmplEx(idx) {
+  window._editingTemplate.exercises.splice(idx, 1);
+  renderTemplateEditorModal();
+}
+
+function addExToEditingTmpl() {
+  const name = document.getElementById("tmpl-add-ex-select").value;
+  const cfg = getExConfig(name);
+  window._editingTemplate.exercises.push({
+    name,
+    loadType: cfg.loadType,
+    superset: false,
+    sets: [
+      { weight: 0, reps: 10, warmup: false },
+      { weight: 0, reps: 10, warmup: false },
+      { weight: 0, reps: 10, warmup: false }
+    ]
+  });
+  renderTemplateEditorModal();
+}
+
+function saveEditingTemplate() {
+  const tmpl = window._editingTemplate;
+  const idx = DB.templates.findIndex(t => t.id === tmpl.id);
+  if (idx >= 0) DB.templates[idx] = tmpl;
+  else DB.templates.push(tmpl);
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+// ==================== TAB 5: SETTINGS & BACKUP ====================
+function renderSettingsTab(container) {
+  container.innerHTML = `
+    <div class="section-label">Coaching & Workout Preferences</div>
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <strong>Pre-Workout Bodyweight Prompt</strong>
+          <div style="font-size:12px; color:var(--text-dim);">Ask to log bodyweight when starting a workout</div>
+        </div>
+        <button class="switch ${DB.settings.promptBodyweight ? 'on' : ''}" onclick="toggleSetting('promptBodyweight')"></button>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <strong>Auto-Start Rest Timer</strong>
+          <div style="font-size:12px; color:var(--text-dim);">Starts timer automatically when checking off a set</div>
+        </div>
+        <button class="switch ${DB.settings.autoRestTimer ? 'on' : ''}" onclick="toggleSetting('autoRestTimer')"></button>
+      </div>
+      <div class="toggle-row">
+        <span>Accessory Rest (sec)</span>
+        <input type="number" class="input-field" style="width:90px; text-align:center;" value="${DB.settings.defaultRestSec}" onchange="updateSettingNum('defaultRestSec', this.value)" />
+      </div>
+      <div class="toggle-row">
+        <span>Pyramid Compound Rest (sec)</span>
+        <input type="number" class="input-field" style="width:90px; text-align:center;" value="${DB.settings.compoundRestSec}" onchange="updateSettingNum('compoundRestSec', this.value)" />
+      </div>
+    </div>
+
+    <div class="section-label">Offline Data Backup (JSON)</div>
+    <div class="card">
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+        All workouts are stored offline on your Pixel 9 Pro. Export a JSON backup anytime to safeguard your logs.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="exportBackupJSON()">Export Backup</button>
+        <label class="btn btn-secondary" style="flex:1; cursor:pointer;">
+          Restore Backup
+          <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <button class="btn btn-danger btn-block" onclick="resetToFactorySeed()">Reset to Original Seed Data</button>
+    </div>
+  `;
+}
+
+function toggleSetting(key) {
+  DB.settings[key] = !DB.settings[key];
+  saveDB(DB);
+  render();
+}
+
+function updateSettingNum(key, val) {
+  const n = parseInt(val, 10);
+  if (!isNaN(n) && n >= 15) {
+    DB.settings[key] = n;
+    saveDB(DB);
+  }
+}
+
+function exportBackupJSON() {
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ironcoach-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackupJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.history) && Array.isArray(parsed.templates)) {
+        DB = parsed;
+        saveDB(DB);
+        alert("Backup restored successfully!");
+        render();
+      } else {
+        alert("Invalid backup file format.");
+      }
+    } catch (err) {
+      alert("Could not parse JSON file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetToFactorySeed() {
+  if (confirm("Reset all workouts and settings back to the original StrengthLog seed data?")) {
+    localStorage.removeItem(STORAGE_KEY);
+    DB = loadDB();
+    render();
+  }
+}
+
+function closeModal(event) {
+  if (!event || event.target.classList.contains("modal-backdrop")) {
+    document.getElementById("modal-root").innerHTML = "";
+  }
+}
+
+// Initial Render
+render();
+</script>
+</body>
+</html>
