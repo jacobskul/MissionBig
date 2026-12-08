@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="IronCoach" />
-<title>IronCoach — Lifting & RPE Progression</title>
+<meta name="apple-mobile-web-app-title" content="Mission Big" />
+<title>Mission Big — Lifting & RPE Progression</title>
 <link id="pwa-manifest" rel="manifest" />
 <link id="pwa-icon" rel="apple-touch-icon" />
 <style>
@@ -680,7 +680,7 @@
 <div class="app-shell">
   <header class="topbar">
     <div class="topbar-title">
-      <span>IronCoach</span>
+      <span>Mission Big</span>
       <span class="badge-pill" id="header-badge">RPE Coach</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
@@ -737,8 +737,8 @@
   document.getElementById("pwa-icon").href = iconUrl;
 
   const manifest = {
-    name: "IronCoach Lifting & RPE",
-    short_name: "IronCoach",
+    name: "Mission Big Lifting & RPE",
+    short_name: "Mission Big",
     start_url: "./",
     display: "standalone",
     background_color: "#0b0f17",
@@ -752,7 +752,7 @@
 
   if ("serviceWorker" in navigator) {
     const swCode = `
-      const CACHE = 'ironcoach-v1';
+      const CACHE = 'mission-big-v1';
       self.addEventListener('install', e => {
         self.skipWaiting();
       });
@@ -2333,7 +2333,7 @@ function exportBackupJSON() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `ironcoach-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `mission-big-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
