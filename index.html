@@ -870,6 +870,18 @@ function loadDB() {
           parsed.settings.timerSound = "chime";
           merged = true;
         }
+        if (parsed.settings.cardioCoach === undefined) {
+          parsed.settings.cardioCoach = true;
+          merged = true;
+        }
+        if (!parsed.settings.ftpWatts) {
+          parsed.settings.ftpWatts = 200;
+          merged = true;
+        }
+        if (!Array.isArray(parsed.cardioHistory)) {
+          parsed.cardioHistory = [];
+          merged = true;
+        }
         if (merged) saveDB(parsed);
         return parsed;
       }
@@ -883,6 +895,8 @@ function loadDB() {
       promptBodyweight: true,
       autoRestTimer: true,
       motivationalPopups: true,
+      cardioCoach: true,
+      ftpWatts: 200,
       timerSound: "chime",
       defaultRestSec: 120,
       compoundRestSec: 180,
@@ -892,6 +906,7 @@ function loadDB() {
     exerciseConfigs: SEED_EX_CONFIGS,
     templates: SEED_TEMPLATES,
     history: SEED_HISTORY,
+    cardioHistory: [],
     activeWorkout: null
   };
   saveDB(initial);
@@ -1103,6 +1118,621 @@ function calcE1RM(weight, reps, rpe = null) {
   return Math.round(weight * (1 + effectiveReps / 30) * 10) / 10;
 }
 
+// ==================== RPE-REACTIVE PPL-OFF CARDIO COACH ====================
+function getLocalDateStr(ts = Date.now()) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function classifyWorkoutSplitDay(workoutName) {
+  const w = (workoutName || "").toLowerCase();
+  if (w.includes("chest") || w.includes("push")) return "Push";
+  if (w.includes("back") || w.includes("pull")) return "Pull";
+  if (w.includes("leg") || w.includes("squat")) return "Legs";
+  return "Upper";
+}
+
+function analyzeSessionRpe(sess) {
+  if (!sess || !Array.isArray(sess.exercises)) {
+    return { avgRpe: null, maxRpe: null, hasMissedReps: false, workingCount: 0 };
+  }
+  const rpes = [];
+  let hasMissedReps = false;
+  let workingCount = 0;
+  sess.exercises.forEach(ex => {
+    (ex.sets || []).forEach(s => {
+      if (s.warmup) return;
+      workingCount++;
+      if (s.fail) hasMissedReps = true;
+      if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
+        rpes.push(Number(s.rpe));
+      }
+    });
+  });
+  const avgRpe = rpes.length ? rpes.reduce((a, b) => a + b, 0) / rpes.length : null;
+  const maxRpe = rpes.length ? Math.max(...rpes) : null;
+  return { avgRpe, maxRpe, hasMissedReps, workingCount };
+}
+
+function formatWattTarget(lowPct, highPct) {
+  const ftp = Number(DB.settings.ftpWatts) || 0;
+  if (ftp >= 50) {
+    const lo = Math.round((ftp * lowPct) / 100);
+    const hi = Math.round((ftp * highPct) / 100);
+    return `${lo}–${hi} W (${lowPct}–${highPct}% FTP)`;
+  }
+  return `${lowPct}–${highPct}% FTP`;
+}
+
+/**
+ * Reliable physiological calorie estimator:
+ * - Wahoo KICKR Core: Mechanical work (W * hr * 0.86042 kcal) / 22.5% gross cycling efficiency
+ * - Incline Treadmill / Walking Pad: ACSM Metabolic Walking Equation using bodyweight + optional pack, belt speed, and fractional incline
+ * - Resting baseline (1 MET = 3.5 mL/kg/min) subtracted to yield Net Kcal above resting
+ */
+function estimateCardioCalories(params) {
+  const modality = params.modality || "KICKR Core";
+  const minutes = Math.max(0, Number(params.minutes) || 0);
+  const bwLbs = Number(DB.bodyweight) || 165.4;
+  const extraLoadLbs = Math.max(0, Number(params.extraLoadLbs) || 0);
+  const bwKg = bwLbs * 0.45359237;
+  const totalKg = (bwLbs + extraLoadLbs) * 0.45359237;
+
+  // Baseline resting burn (1 MET = 3.5 mL O2/kg/min * 5 kcal/L O2)
+  const restingKcalPerMin = (3.5 * bwKg / 1000) * 5.0;
+
+  if (minutes <= 0) {
+    return { grossKcal: 0, netKcal: 0, kcalPerMin: 0, basis: "Enter duration" };
+  }
+
+  if (modality === "KICKR Core") {
+    const watts = Math.max(0, Number(params.watts) || 0);
+    const hours = minutes / 60;
+    const mechKcal = watts * hours * (3.6 / 4.184); // 0.86042 kcal per W-hr
+    const grossExact = mechKcal / 0.225; // 22.5% gross efficiency (~3.824 kcal/W-hr)
+    const grossKcal = Math.round(grossExact);
+    const netKcal = Math.max(0, Math.round(grossExact - restingKcalPerMin * minutes));
+    const lowGross = Math.round(watts * hours * 3.6);
+    const highGross = Math.round(watts * hours * 3.91);
+    return {
+      grossKcal,
+      netKcal,
+      kcalPerMin: Math.round((grossExact / minutes) * 10) / 10,
+      basis: `KICKR ERG @ ${watts} W • 22.5% eff (range ${lowGross}–${highGross} gross kcal)`
+    };
+  }
+
+  if (modality === "Incline Treadmill" || modality === "Walking Pad") {
+    const rawSpeed = Math.max(0, Number(params.speed) || 0);
+    const unit = params.speedUnit || "mph";
+    const speedMMin = unit === "km/h" ? (rawSpeed * 1000) / 60 : rawSpeed * 26.8224;
+    const mphEquiv = unit === "km/h" ? rawSpeed / 1.60934 : rawSpeed;
+    const inclinePct = Math.max(0, Number(params.inclinePct) || 0);
+    const grade = inclinePct / 100;
+
+    // ACSM Walking equation (< 4.2 mph) with smooth switch to ACSM Running equation if jogging
+    const vo2Gross = mphEquiv <= 4.2
+      ? 3.5 + (0.1 * speedMMin) + (1.8 * speedMMin * grade)
+      : 3.5 + (0.2 * speedMMin) + (0.9 * speedMMin * grade);
+
+    const grossPerMin = ((vo2Gross * totalKg) / 1000) * 5.0;
+    const grossKcal = Math.round(grossPerMin * minutes);
+    const netKcal = Math.max(0, Math.round((grossPerMin - restingKcalPerMin) * minutes));
+    const loadNote = extraLoadLbs > 0 ? ` + ${extraLoadLbs} lb pack` : "";
+    return {
+      grossKcal,
+      netKcal,
+      kcalPerMin: Math.round(grossPerMin * 10) / 10,
+      basis: `ACSM ${mphEquiv <= 4.2 ? 'Walk' : 'Run'} @ ${bwLbs} lbs${loadNote}, ${rawSpeed} ${unit}, ${inclinePct}% grade`
+    };
+  }
+
+  // Outdoor Walk / Hike
+  const avgHr = Number(params.avgHr) || 0;
+  let grossPerMin;
+  let basis;
+  if (avgHr >= 85 && avgHr <= 200) {
+    // Keytel male equation scaled by 0.88 for steady walking calibration
+    grossPerMin = Math.max(restingKcalPerMin + 1.5, ((-55.0969 + 0.6309 * avgHr + 0.1988 * totalKg + 0.2017 * 31) / 4.184) * 0.88);
+    basis = `HR-calibrated walk @ ${avgHr} BPM, ${bwLbs} lbs`;
+  } else {
+    grossPerMin = ((3.8 * 3.5 * totalKg) / 1000) * 5.0;
+    basis = `Moderate brisk walk (~3.8 MET) @ ${bwLbs} lbs`;
+  }
+  const grossKcal = Math.round(grossPerMin * minutes);
+  const netKcal = Math.max(0, Math.round((grossPerMin - restingKcalPerMin) * minutes));
+  return {
+    grossKcal,
+    netKcal,
+    kcalPerMin: Math.round(grossPerMin * 10) / 10,
+    basis
+  };
+}
+
+function evaluateDailyCardio() {
+  const todayStr = getLocalDateStr(Date.now());
+  const todayLoggedCardio = (DB.cardioHistory || []).filter(c => c.date === todayStr);
+
+  // Check if a workout was completed today, or is currently active
+  const todayCompleted = (DB.history || []).find(s => getLocalDateStr(s.start) === todayStr);
+  const refSession = todayCompleted || DB.activeWorkout || (DB.history && DB.history[0]) || null;
+  const isTrainingToday = Boolean(todayCompleted || DB.activeWorkout);
+  const splitDay = refSession ? classifyWorkoutSplitDay(refSession.workout) : "Off";
+  const stats = analyzeSessionRpe(refSession);
+
+  const highStress = stats.hasMissedReps || (stats.avgRpe !== null && stats.avgRpe >= 9.0) || (stats.maxRpe !== null && stats.maxRpe >= 9.5);
+  const modStress = !highStress && ((stats.avgRpe !== null && stats.avgRpe >= 8.3) || (stats.maxRpe !== null && stats.maxRpe >= 9.0));
+  const rpeSummary = stats.avgRpe !== null
+    ? `Avg RPE ${stats.avgRpe.toFixed(1)}, Peak ${stats.maxRpe}`
+    : (refSession ? "no RPE logged yet" : "baseline");
+
+  const ftp = Number(DB.settings.ftpWatts) || 200;
+
+  let cycleBadge = "Day 4: Off Day";
+  let machine = "Wahoo KICKR Core";
+  let durationMin = 40;
+  let hrTarget = "115–122 BPM";
+  let protocol = `ERG Mode • ${formatWattTarget(55, 65)} @ 85–90 RPM`;
+  let reason = "Non-weight-bearing Zone 2 spin to flush lower-body fatigue after yesterday's leg session.";
+  let defaultModality = "KICKR Core";
+  let targetWatts = Math.round(ftp * 0.60);
+  let targetSpeed = 2.2;
+  let targetIncline = 10;
+
+  if (isTrainingToday) {
+    if (splitDay === "Push") {
+      cycleBadge = "Day 1: Push (Post-Lift)";
+      if (highStress) {
+        machine = "Incline Treadmill (or KICKR Core)";
+        durationMin = 25;
+        hrTarget = "112–120 BPM";
+        protocol = "8% incline @ 2.0–2.2 mph (easy Zone 1–2)";
+        reason = `${refSession.workout} hit high effort (${rpeSummary}) — trimmed to 25 min easy recovery pace.`;
+        defaultModality = "Incline Treadmill";
+        targetSpeed = 2.1;
+        targetIncline = 8;
+      } else if (modStress) {
+        machine = "Incline Treadmill";
+        durationMin = 30;
+        hrTarget = "115–122 BPM";
+        protocol = "8–10% incline @ 2.0–2.4 mph";
+        reason = `Legs are ~48h fresh post-Legs. Controlled 30 min incline walk after ${refSession.workout} (${rpeSummary}).`;
+        defaultModality = "Incline Treadmill";
+        targetSpeed = 2.2;
+        targetIncline = 9;
+      } else {
+        machine = "Incline Treadmill";
+        durationMin = 35;
+        hrTarget = "118–125 BPM";
+        protocol = "10% incline @ 2.2–2.5 mph (no handrails)";
+        reason = `Legs are fresh and ${refSession.workout} (${rpeSummary}) left plenty of recovery headroom.`;
+        defaultModality = "Incline Treadmill";
+        targetSpeed = 2.3;
+        targetIncline = 10;
+      }
+    } else if (splitDay === "Pull") {
+      cycleBadge = "Day 2: Pull (Post-Lift)";
+      if (highStress || modStress) {
+        machine = "Wahoo KICKR Core";
+        durationMin = highStress ? 25 : 30;
+        hrTarget = "112–120 BPM";
+        protocol = `ERG Mode • ${formatWattTarget(55, 60)} @ 85–90 RPM`;
+        reason = `${refSession.workout} (${rpeSummary}) loaded your back/posterior chain — switched to KICKR Core so legs are 100% fresh for tomorrow.`;
+        defaultModality = "KICKR Core";
+        targetWatts = Math.round(ftp * 0.575);
+      } else {
+        machine = "Incline Treadmill";
+        durationMin = 35;
+        hrTarget = "115–123 BPM";
+        protocol = "8–10% incline @ 2.0–2.4 mph";
+        reason = `Clean effort on ${refSession.workout} (${rpeSummary}) — steady 35 min incline walk before tomorrow's Leg day.`;
+        defaultModality = "Incline Treadmill";
+        targetSpeed = 2.2;
+        targetIncline = 9;
+      }
+    } else if (splitDay === "Legs") {
+      cycleBadge = "Day 3: Legs (Post-Lift)";
+      machine = "Wahoo KICKR Core";
+      defaultModality = "KICKR Core";
+      if (highStress) {
+        durationMin = 15;
+        hrTarget = "105–112 BPM";
+        protocol = `ERG Mode • ${formatWattTarget(45, 50)} @ 85–95 RPM (Zone 1 Flush)`;
+        reason = `Heavy leg load on ${refSession.workout} (${rpeSummary}) — keep it strictly a 15 min unloaded Zone 1 flush (or full rest).`;
+        targetWatts = Math.round(ftp * 0.475);
+      } else {
+        durationMin = 20;
+        hrTarget = "108–115 BPM";
+        protocol = `ERG Mode • ${formatWattTarget(45, 55)} @ 85–95 RPM (Zone 1 Flush)`;
+        reason = `100% concentric spin to clear metabolites after ${refSession.workout} (${rpeSummary}) without adding eccentric damage.`;
+        targetWatts = Math.round(ftp * 0.50);
+      }
+    } else {
+      cycleBadge = "Lifting Day (Post-Lift)";
+      machine = "Incline Treadmill";
+      durationMin = 30;
+      hrTarget = "115–123 BPM";
+      protocol = "8–10% incline @ 2.0–2.4 mph";
+      reason = `Steady Zone 2 session matched to ${refSession.workout} (${rpeSummary}).`;
+      defaultModality = "Incline Treadmill";
+      targetSpeed = 2.2;
+      targetIncline = 9;
+    }
+  } else {
+    // Off Day (no lifting completed today)
+    if (splitDay === "Legs") {
+      cycleBadge = "Day 4: Off Day (Day After Legs)";
+      machine = "Wahoo KICKR Core";
+      defaultModality = "KICKR Core";
+      if (highStress) {
+        durationMin = 30;
+        hrTarget = "110–118 BPM";
+        protocol = `ERG Mode • ${formatWattTarget(50, 55)} @ 85–90 RPM`;
+        reason = `Yesterday's ${refSession.workout} was demanding (${rpeSummary}) — 30 min low-wattage ERG spin to aid leg recovery.`;
+        targetWatts = Math.round(ftp * 0.525);
+      } else {
+        durationMin = 40;
+        hrTarget = "115–122 BPM";
+        protocol = `ERG Mode • ${formatWattTarget(55, 65)} @ 85–90 RPM`;
+        reason = `Day after ${refSession.workout} (${rpeSummary}) — KICKR Core avoids incline calf/Achilles load while building aerobic base.`;
+        targetWatts = Math.round(ftp * 0.60);
+      }
+    } else {
+      cycleBadge = "Rest / Off Day";
+      if (highStress) {
+        machine = "Wahoo KICKR Core";
+        durationMin = 30;
+        hrTarget = "112–118 BPM";
+        protocol = `ERG Mode • ${formatWattTarget(50, 60)} @ 85–90 RPM`;
+        reason = `Last session (${refSession ? refSession.workout : 'Lift'}, ${rpeSummary}) had high fatigue — easy 30 min recovery ride.`;
+        defaultModality = "KICKR Core";
+        targetWatts = Math.round(ftp * 0.55);
+      } else {
+        machine = "Incline Treadmill";
+        durationMin = 40;
+        hrTarget = "118–125 BPM";
+        protocol = "10% incline @ 2.2–2.5 mph";
+        reason = `Legs are recovered since ${refSession ? refSession.workout : 'last lift'} — 40 min steady Zone 2 incline walk.`;
+        defaultModality = "Incline Treadmill";
+        targetSpeed = 2.3;
+        targetIncline = 10;
+      }
+    }
+  }
+
+  const estCal = estimateCardioCalories({
+    modality: defaultModality,
+    minutes: durationMin,
+    watts: targetWatts,
+    speed: targetSpeed,
+    speedUnit: "mph",
+    inclinePct: targetIncline,
+    extraLoadLbs: 0,
+    avgHr: 120
+  });
+
+  return {
+    cycleBadge,
+    machine,
+    durationMin,
+    hrTarget,
+    protocol,
+    reason,
+    defaultModality,
+    targetWatts,
+    targetSpeed,
+    targetIncline,
+    estCal,
+    todayLoggedCardio
+  };
+}
+
+let _cardioModalState = {
+  modality: "KICKR Core",
+  minutes: 40,
+  watts: 120,
+  speed: 2.2,
+  speedUnit: "mph",
+  inclinePct: 10,
+  extraLoadLbs: 0,
+  avgHr: 120,
+  note: ""
+};
+
+function openCardioLogModal() {
+  const rx = evaluateDailyCardio();
+  _cardioModalState = {
+    modality: rx.defaultModality,
+    minutes: rx.durationMin,
+    watts: rx.targetWatts,
+    speed: rx.targetSpeed,
+    speedUnit: "mph",
+    inclinePct: rx.targetIncline,
+    extraLoadLbs: 0,
+    avgHr: 120,
+    note: ""
+  };
+  renderCardioLogModal();
+}
+
+function toggleCardioSpeedUnit() {
+  const cur = _cardioModalState.speedUnit;
+  const val = parseFloat(document.getElementById("cardio-speed-input")?.value) || _cardioModalState.speed;
+  if (cur === "mph") {
+    _cardioModalState.speedUnit = "km/h";
+    _cardioModalState.speed = Math.round(val * 1.60934 * 10) / 10;
+  } else {
+    _cardioModalState.speedUnit = "mph";
+    _cardioModalState.speed = Math.round((val / 1.60934) * 10) / 10;
+  }
+  renderCardioLogModal();
+}
+
+function syncCardioModalInputs() {
+  const modEl = document.getElementById("cardio-modality-input");
+  if (modEl) _cardioModalState.modality = modEl.value;
+  const minEl = document.getElementById("cardio-min-input");
+  if (minEl) _cardioModalState.minutes = parseFloat(minEl.value) || 0;
+  const hrEl = document.getElementById("cardio-hr-input");
+  if (hrEl) _cardioModalState.avgHr = parseFloat(hrEl.value) || 0;
+  const wattsEl = document.getElementById("cardio-watts-input");
+  if (wattsEl) _cardioModalState.watts = parseFloat(wattsEl.value) || 0;
+  const speedEl = document.getElementById("cardio-speed-input");
+  if (speedEl) _cardioModalState.speed = parseFloat(speedEl.value) || 0;
+  const incEl = document.getElementById("cardio-incline-input");
+  if (incEl) _cardioModalState.inclinePct = parseFloat(incEl.value) || 0;
+  const loadEl = document.getElementById("cardio-load-input");
+  if (loadEl) _cardioModalState.extraLoadLbs = parseFloat(loadEl.value) || 0;
+  const noteEl = document.getElementById("cardio-note-input");
+  if (noteEl) _cardioModalState.note = noteEl.value;
+
+  updateCardioCaloriePreview();
+}
+
+function updateCardioCaloriePreview() {
+  const cal = estimateCardioCalories(_cardioModalState);
+  const netEl = document.getElementById("cardio-live-net");
+  const grossEl = document.getElementById("cardio-live-gross");
+  const basisEl = document.getElementById("cardio-live-basis");
+  if (netEl) netEl.textContent = `+${cal.netKcal} kcal`;
+  if (grossEl) grossEl.textContent = `${cal.grossKcal} kcal (${cal.kcalPerMin} kcal/min)`;
+  if (basisEl) basisEl.textContent = cal.basis;
+}
+
+function renderCardioLogModal() {
+  const rx = evaluateDailyCardio();
+  const s = _cardioModalState;
+  const isKickr = s.modality === "KICKR Core";
+  const isTreadmill = s.modality === "Incline Treadmill" || s.modality === "Walking Pad";
+  const cal = estimateCardioCalories(s);
+
+  let dynamicFieldsHtml = "";
+  if (isKickr) {
+    dynamicFieldsHtml = `
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Duration (min)</label>
+          <input type="number" id="cardio-min-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.minutes}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Avg Watts</label>
+          <input type="number" id="cardio-watts-input" class="input-field" style="margin-top:4px; font-weight:700; color:var(--primary);" value="${s.watts}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Avg HR</label>
+          <input type="number" id="cardio-hr-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.avgHr}" oninput="syncCardioModalInputs()" />
+        </div>
+      </div>
+    `;
+  } else if (isTreadmill) {
+    dynamicFieldsHtml = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Duration (min)</label>
+          <input type="number" id="cardio-min-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.minutes}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Speed (${s.speedUnit})</label>
+            <button type="button" style="font-size:10.5px; font-weight:700; color:var(--primary);" onclick="toggleCardioSpeedUnit()">Switch to ${s.speedUnit === 'mph' ? 'km/h' : 'mph'}</button>
+          </div>
+          <input type="number" step="0.1" id="cardio-speed-input" class="input-field" style="margin-top:4px; font-weight:700; color:var(--green);" value="${s.speed}" oninput="syncCardioModalInputs()" />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Incline (%)</label>
+          <input type="number" step="0.5" id="cardio-incline-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.inclinePct}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Pack (+lbs)</label>
+          <input type="number" step="1" id="cardio-load-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.extraLoadLbs}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Avg HR</label>
+          <input type="number" id="cardio-hr-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.avgHr}" oninput="syncCardioModalInputs()" />
+        </div>
+      </div>
+    `;
+  } else {
+    dynamicFieldsHtml = `
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Duration (min)</label>
+          <input type="number" id="cardio-min-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.minutes}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Avg HR</label>
+          <input type="number" id="cardio-hr-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.avgHr}" oninput="syncCardioModalInputs()" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Pack (+lbs)</label>
+          <input type="number" step="1" id="cardio-load-input" class="input-field" style="margin-top:4px; font-weight:700;" value="${s.extraLoadLbs}" oninput="syncCardioModalInputs()" />
+        </div>
+      </div>
+    `;
+  }
+
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <span>Log Daily Cardio</span>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Coach Target: <strong style="color:var(--primary);">${rx.machine}</strong> • ${rx.durationMin} min @ ${rx.hrTarget}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Machine / Modality</label>
+            <select id="cardio-modality-input" class="input-field" style="margin-top:4px; font-weight:700;" onchange="onCardioModalityChange(this.value)">
+              <option value="KICKR Core" ${s.modality === 'KICKR Core' ? 'selected' : ''}>Wahoo KICKR Core (Spin Bike)</option>
+              <option value="Incline Treadmill" ${s.modality === 'Incline Treadmill' ? 'selected' : ''}>Incline Treadmill</option>
+              <option value="Walking Pad" ${s.modality === 'Walking Pad' ? 'selected' : ''}>Under-Desk Walking Pad</option>
+              <option value="Outdoor Walk / Hike" ${s.modality === 'Outdoor Walk / Hike' ? 'selected' : ''}>Outdoor Walk / Hike</option>
+            </select>
+          </div>
+
+          ${dynamicFieldsHtml}
+
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:11px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:10.5px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Net Burn (Add to Macros)</div>
+                <div id="cardio-live-net" style="font-size:19px; font-weight:800; color:var(--green);">+${cal.netKcal} kcal</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:10.5px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Gross Total Burn</div>
+                <div id="cardio-live-gross" style="font-size:14px; font-weight:700; color:var(--text);">${cal.grossKcal} kcal (${cal.kcalPerMin} kcal/min)</div>
+              </div>
+            </div>
+            <div id="cardio-live-basis" style="font-size:11px; color:var(--text-muted); margin-top:6px; border-top:1px solid var(--border); padding-top:5px;">
+              ${cal.basis}
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Optional Note</label>
+            <input type="text" id="cardio-note-input" class="input-field" style="margin-top:4px;" placeholder="e.g., TrainerDay Z2 ride or fasted walk" value="${(s.note || '').replace(/"/g, '&quot;')}" oninput="syncCardioModalInputs()" />
+          </div>
+
+          <button class="btn btn-primary btn-block" style="margin-top:2px;" onclick="saveCardioEntry()">Save Cardio Session</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function onCardioModalityChange(newModality) {
+  syncCardioModalInputs();
+  _cardioModalState.modality = newModality;
+  if (newModality === "Walking Pad") {
+    _cardioModalState.inclinePct = 0;
+    if (_cardioModalState.speedUnit === "mph" && _cardioModalState.speed === 2.2) _cardioModalState.speed = 2.0;
+  } else if (newModality === "Incline Treadmill" && _cardioModalState.inclinePct === 0) {
+    _cardioModalState.inclinePct = 10;
+  }
+  renderCardioLogModal();
+}
+
+function saveCardioEntry() {
+  syncCardioModalInputs();
+  const s = _cardioModalState;
+  const minutes = Math.round(s.minutes);
+  if (isNaN(minutes) || minutes <= 0) return;
+
+  const cal = estimateCardioCalories(s);
+
+  // Build concise auto-summary of mechanical settings
+  let specSummary = "";
+  if (s.modality === "KICKR Core") {
+    specSummary = `${s.watts}W`;
+  } else if (s.modality === "Incline Treadmill" || s.modality === "Walking Pad") {
+    specSummary = `${s.inclinePct}% @ ${s.speed} ${s.speedUnit}` + (s.extraLoadLbs > 0 ? ` (+${s.extraLoadLbs} lb)` : "");
+  } else if (s.extraLoadLbs > 0) {
+    specSummary = `+${s.extraLoadLbs} lb pack`;
+  }
+
+  const combinedNote = [specSummary, (s.note || "").trim()].filter(Boolean).join(" • ");
+
+  if (!Array.isArray(DB.cardioHistory)) DB.cardioHistory = [];
+  DB.cardioHistory.unshift({
+    id: "cardio_" + Date.now(),
+    date: getLocalDateStr(Date.now()),
+    timestamp: Date.now(),
+    modality: s.modality,
+    minutes,
+    watts: s.modality === "KICKR Core" ? s.watts : null,
+    speed: (s.modality === "Incline Treadmill" || s.modality === "Walking Pad") ? s.speed : null,
+    speedUnit: (s.modality === "Incline Treadmill" || s.modality === "Walking Pad") ? s.speedUnit : null,
+    inclinePct: (s.modality === "Incline Treadmill" || s.modality === "Walking Pad") ? s.inclinePct : null,
+    extraLoadLbs: s.extraLoadLbs || 0,
+    avgHr: !isNaN(s.avgHr) && s.avgHr > 40 ? Math.round(s.avgHr) : null,
+    netKcal: cal.netKcal,
+    grossKcal: cal.grossKcal,
+    note: combinedNote
+  });
+  saveDB(DB);
+  closeModal();
+  render();
+}
+
+function deleteCardioEntry(id) {
+  if (confirm("Delete this cardio entry?")) {
+    DB.cardioHistory = (DB.cardioHistory || []).filter(c => c.id !== id);
+    saveDB(DB);
+    render();
+  }
+}
+
+function openPostWorkoutCardioModal(workoutName) {
+  if (!DB.settings.cardioCoach) return;
+  const rx = evaluateDailyCardio();
+  const root = document.getElementById("modal-root");
+  const isKickr = rx.defaultModality === "KICKR Core";
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-title">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="tag" style="background:var(--green-bg); color:var(--green);">Workout Saved ✓</span>
+            <span>Cardio Prescription</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+        </div>
+        <div class="motive-card" style="margin-top:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span class="badge-pill">${rx.cycleBadge}</span>
+            <strong style="color:${isKickr ? 'var(--primary)' : 'var(--green)'}; font-size:14px;">${rx.machine}</strong>
+          </div>
+          <div style="font-size:18px; font-weight:800; color:var(--text); margin:6px 0 4px;">
+            ${rx.durationMin} min @ ${rx.hrTarget}
+          </div>
+          <div style="font-size:13px; font-weight:600; color:var(--primary); margin-bottom:4px;">
+            ${rx.protocol}
+          </div>
+          <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:8px;">
+            Est. Burn: +${rx.estCal.netKcal} net kcal (${rx.estCal.grossKcal} gross)
+          </div>
+          <div style="font-size:12.5px; color:var(--text-muted); line-height:1.4;">
+            ${rx.reason}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary" style="flex:1;" onclick="closeModal()">Done</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="openCardioLogModal()">Log This Cardio</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 // ==================== NAVIGATION & VIEWS ====================
 function switchTab(tab) {
   currentTab = tab;
@@ -1176,6 +1806,41 @@ function getNextSuggestedWorkoutName() {
   return names[(idx + 1) % names.length];
 }
 
+function renderDailyCardioCard() {
+  if (!DB.settings.cardioCoach) return "";
+  const rx = evaluateDailyCardio();
+  const isKickr = rx.defaultModality === "KICKR Core";
+  const loggedCount = rx.todayLoggedCardio.length;
+  const loggedMins = rx.todayLoggedCardio.reduce((sum, c) => sum + (c.minutes || 0), 0);
+
+  return `
+    <div class="card" style="border-color:${isKickr ? 'rgba(56, 189, 248, 0.42)' : 'rgba(34, 197, 94, 0.42)'}; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:15px;">Daily Cardio Coach</strong>
+            <span class="badge-pill">${rx.cycleBadge}</span>
+            ${loggedCount > 0 ? `<span class="tag" style="background:var(--green-bg); color:var(--green);">Logged ${loggedMins}m ✓</span>` : ''}
+          </div>
+          <div style="font-size:14.5px; font-weight:800; color:${isKickr ? 'var(--primary)' : 'var(--green)'}; margin-top:6px;">
+            ${rx.machine} • ${rx.durationMin} min (${rx.hrTarget})
+          </div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--text); margin-top:2px;">
+            ${rx.protocol}
+          </div>
+          <div style="font-size:11.5px; font-weight:700; color:var(--text-dim); margin-top:2px;">
+            Est. Burn: <span style="color:var(--green);">+${rx.estCal.netKcal} net kcal</span> (${rx.estCal.grossKcal} gross)
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openCardioLogModal()">Log</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:8px; line-height:1.38;">
+        ${rx.reason}
+      </div>
+    </div>
+  `;
+}
+
 function renderTrainTab(container) {
   const nextUpName = getNextSuggestedWorkoutName();
   const lastSession = DB.history[0];
@@ -1192,6 +1857,7 @@ function renderTrainTab(container) {
       </div>
       <button class="btn btn-secondary btn-sm" onclick="openBodyweightModal(null)">Log BW</button>
     </div>
+    ${renderDailyCardioCard()}
 
     <div style="display:flex; align-items:center; justify-content:space-between; margin: 12px 2px 8px;">
       <span class="section-label" style="margin:0;">Your Rotation (Last: ${lastSession ? lastSession.workout : '—'} on ${lastDateStr})</span>
@@ -1730,12 +2396,14 @@ function finishWorkout() {
     }));
   }
 
+  const finishedName = aw.workout;
   DB.activeWorkout = null;
   saveDB(DB);
   ensurePersistentStorage();
   stopRestTimer();
   if (elapsedInterval) clearInterval(elapsedInterval);
   switchTab("history");
+  openPostWorkoutCardioModal(finishedName);
 }
 
 function discardWorkout() {
@@ -2320,16 +2988,23 @@ function renderProgressTab(container, prefixHtml = "") {
   let toggleHeader = prefixHtml + `
     <div style="display:flex; gap:6px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:4px; margin-bottom:14px;">
       <button class="btn btn-sm" style="flex:1; background:${progressSubTab === 'lifts' ? 'var(--primary)' : 'transparent'}; color:${progressSubTab === 'lifts' ? '#06121e' : 'var(--text-muted)'}; font-weight:700;" onclick="progressSubTab = 'lifts'; render();">
-        Lift Strength & e1RM
+        Lifts & e1RM
       </button>
       <button class="btn btn-sm" style="flex:1; background:${progressSubTab === 'bodyweight' ? 'var(--primary)' : 'transparent'}; color:${progressSubTab === 'bodyweight' ? '#06121e' : 'var(--text-muted)'}; font-weight:700;" onclick="progressSubTab = 'bodyweight'; render();">
-        Bodyweight Trend
+        Bodyweight
+      </button>
+      <button class="btn btn-sm" style="flex:1; background:${progressSubTab === 'cardio' ? 'var(--primary)' : 'transparent'}; color:${progressSubTab === 'cardio' ? '#06121e' : 'var(--text-muted)'}; font-weight:700;" onclick="progressSubTab = 'cardio'; render();">
+        Cardio & Z2
       </button>
     </div>
   `;
 
   if (progressSubTab === "bodyweight") {
     renderBodyweightProgress(container, toggleHeader);
+    return;
+  }
+  if (progressSubTab === "cardio") {
+    renderCardioProgress(container, toggleHeader);
     return;
   }
 
@@ -2509,6 +3184,100 @@ function renderBodyweightProgress(container, toggleHeader) {
         <button class="btn btn-secondary btn-sm" onclick="deleteBwEntry('${entry.date}')">✕</button>
       </div>
     `).join("")}
+  `;
+}
+
+function renderCardioProgress(container, toggleHeader) {
+  if (!Array.isArray(DB.cardioHistory)) DB.cardioHistory = [];
+  const now = Date.now();
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+  const last7 = DB.cardioHistory.filter(c => (c.timestamp || new Date(c.date).getTime()) >= sevenDaysAgo);
+  const weekMins = last7.reduce((sum, c) => sum + (c.minutes || 0), 0);
+  const weekDays = new Set(last7.map(c => c.date)).size;
+  const weekNetKcal = last7.reduce((sum, c) => {
+    if (typeof c.netKcal === "number") return sum + c.netKcal;
+    const est = estimateCardioCalories({ modality: c.modality, minutes: c.minutes, watts: c.watts || 115, speed: c.speed || 2.2, speedUnit: c.speedUnit || "mph", inclinePct: c.inclinePct ?? 10, extraLoadLbs: c.extraLoadLbs || 0, avgHr: c.avgHr || 120 });
+    return sum + est.netKcal;
+  }, 0);
+  const hrEntries = last7.filter(c => c.avgHr);
+  const avgHr = hrEntries.length ? Math.round(hrEntries.reduce((s, c) => s + c.avgHr, 0) / hrEntries.length) : null;
+
+  // Build 14-day daily bar chart
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const dStr = getLocalDateStr(now - i * 24 * 60 * 60 * 1000);
+    const items = DB.cardioHistory.filter(c => c.date === dStr);
+    const mins = items.reduce((s, c) => s + (c.minutes || 0), 0);
+    const isKickr = items.some(c => c.modality === "KICKR Core");
+    days.push({ date: dStr, label: dStr.slice(8), mins, isKickr });
+  }
+  const maxMins = Math.max(45, ...days.map(d => d.mins));
+
+  const barsHtml = days.map((d, idx) => {
+    const pct = Math.round((d.mins / maxMins) * 100);
+    const color = d.mins === 0 ? "var(--surface-3)" : (d.isKickr ? "var(--primary)" : "var(--green)");
+    return `
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:4px;">
+        <div style="font-size:9px; font-weight:700; color:var(--text-muted);">${d.mins > 0 ? d.mins : ''}</div>
+        <div style="width:100%; max-width:16px; height:${Math.max(4, pct)}%; background:${color}; border-radius:4px 4px 2px 2px;"></div>
+        <div style="font-size:9px; color:var(--text-dim);">${idx % 2 === 0 || idx === 13 ? d.label : ''}</div>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = toggleHeader + `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div>
+          <strong style="font-size:16px;">Weekly Low-Effort Cardio</strong>
+          <div style="font-size:12px; color:var(--text-dim);">Blue = KICKR Core • Green = Incline Treadmill</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openCardioLogModal()">+ Log</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:10px;">
+        <div style="background:var(--surface-2); padding:10px; border-radius:10px;">
+          <div style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">7-Day Net Burn</div>
+          <div style="font-size:18px; font-weight:800; color:var(--green);">+${weekNetKcal.toLocaleString()} kcal</div>
+        </div>
+        <div style="background:var(--surface-2); padding:10px; border-radius:10px;">
+          <div style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">7-Day Time & Days</div>
+          <div style="font-size:18px; font-weight:800; color:var(--primary);">${weekMins}m <span style="font-size:13px; color:var(--text-muted);">(${weekDays}/7d)</span></div>
+        </div>
+      </div>
+
+      <div class="chart-box" style="height:155px; display:flex; align-items:flex-end; gap:4px; padding:12px 8px 6px;">
+        ${barsHtml}
+      </div>
+      ${avgHr ? `<div style="font-size:11.5px; color:var(--text-dim); text-align:right; margin-top:6px;">7-Day Avg HR: <strong style="color:var(--text-muted);">${avgHr} BPM</strong></div>` : ''}
+    </div>
+
+    <div class="section-label">Cardio Log (${DB.cardioHistory.length})</div>
+    ${DB.cardioHistory.length === 0 ? `
+      <div class="card" style="text-align:center; color:var(--text-dim); font-size:13px;">
+        No cardio sessions logged yet. Tap "+ Log" above or on the Train screen.
+      </div>
+    ` : DB.cardioHistory.map(c => {
+      const cal = (typeof c.netKcal === "number")
+        ? { netKcal: c.netKcal, grossKcal: c.grossKcal || c.netKcal }
+        : estimateCardioCalories({ modality: c.modality, minutes: c.minutes, watts: c.watts || 115, speed: c.speed || 2.2, speedUnit: c.speedUnit || "mph", inclinePct: c.inclinePct ?? 10, extraLoadLbs: c.extraLoadLbs || 0, avgHr: c.avgHr || 120 });
+      return `
+        <div class="card" style="padding:10px 14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong>${c.modality}</strong>
+              <span style="color:${c.modality === 'KICKR Core' ? 'var(--primary)' : 'var(--green)'}; font-weight:700; font-size:13px;">${c.minutes} min</span>
+              <span class="tag" style="background:var(--green-bg); color:var(--green);">+${cal.netKcal} kcal</span>
+              ${c.avgHr ? `<span style="font-size:12px; color:var(--text-muted);">• ${c.avgHr} BPM</span>` : ''}
+            </div>
+            <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">
+              ${c.date}${c.note ? ' • ' + c.note : ''} (${cal.grossKcal} gross)
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="deleteCardioEntry('${c.id}')">✕</button>
+        </div>
+      `;
+    }).join("")}
   `;
 }
 
@@ -2727,6 +3496,20 @@ function renderSettingsTab(container, prefixHtml = "") {
   container.innerHTML = prefixHtml + `
     <div class="section-label">Coaching & Workout Preferences</div>
     <div class="card">
+      <div class="toggle-row">
+        <div>
+          <strong>Daily Cardio Coach (PPL–Off)</strong>
+          <div style="font-size:12px; color:var(--text-dim);">Prescribes KICKR Core vs. Treadmill based on daily lifting RPE</div>
+        </div>
+        <button class="switch ${DB.settings.cardioCoach ? 'on' : ''}" onclick="toggleSetting('cardioCoach')"></button>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <strong>KICKR Core FTP (Watts)</strong>
+          <div style="font-size:12px; color:var(--text-dim);">Calculates exact ERG wattage targets (45–65% FTP)</div>
+        </div>
+        <input type="number" class="input-field" style="width:90px; text-align:center;" value="${DB.settings.ftpWatts || 200}" onchange="updateSettingNum('ftpWatts', this.value)" />
+      </div>
       <div class="toggle-row">
         <div>
           <strong>Between-Set Motivation Popups</strong>
